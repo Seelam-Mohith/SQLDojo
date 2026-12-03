@@ -3,8 +3,289 @@ const DATA={
     {
       "id": 1,
       "title": "Database fundamentals and keys",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "See a foreign-key relationship",
+          "explanation": "A LEFT JOIN keeps employees without a matching department. The aliases make the source of each column clear.",
+          "sql": "SELECT e.id, e.name, d.name AS department\nFROM Employee AS e\nLEFT JOIN Department AS d ON d.id = e.dept_id\nORDER BY e.id;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "What is a database",
+          "label": "Definition",
+          "definition": "A database is a deliberately organized collection of related facts that an application can retrieve and maintain over time. Its structure makes it possible to connect facts, ask questions about them and apply rules as the data changes.",
+          "points": [
+            {
+              "term": "Purpose",
+              "text": "Keep information organized so applications can retrieve the right facts and maintain relationships between them."
+            },
+            {
+              "term": "Relational example",
+              "text": "A college database can store students, courses and enrollments in separate related tables."
+            }
+          ],
+          "example": "A college stores students, courses and enrollments so it can find every course taken by a particular student."
+        },
+        {
+          "title": "What is DBMS",
+          "label": "Definition",
+          "definition": "A Database Management System (DBMS) is the software layer that creates, stores, queries and protects databases. It manages access to shared data, enforces supported rules, coordinates simultaneous operations and provides mechanisms for recovering from failures.",
+          "points": [
+            {
+              "term": "Storage and retrieval",
+              "text": "Provides operations to insert, query, update and delete data."
+            },
+            {
+              "term": "Integrity and security",
+              "text": "Enforces data rules and access permissions."
+            },
+            {
+              "term": "Concurrency and recovery",
+              "text": "Coordinates simultaneous work and supports recovery after failures."
+            },
+            {
+              "term": "Examples",
+              "text": "MySQL, PostgreSQL and SQLite are relational database management systems."
+            }
+          ]
+        },
+        {
+          "title": "DBMS vs RDBMS",
+          "label": "Definition",
+          "definition": "A DBMS is the general category of software for managing databases; a Relational DBMS organizes data as tables connected through keys and relationships. Relational systems support operations on sets of rows and use constraints to preserve valid relationships.",
+          "points": [
+            {
+              "text": "Not every DBMS is relational."
+            }
+          ],
+          "example": "MySQL and SQLite are RDBMSs; the broader DBMS category also includes document and graph systems."
+        },
+        {
+          "title": "File system vs DBMS",
+          "label": "Definition",
+          "definition": "A file system manages named files and directories, while a DBMS also understands database records, queries, constraints and transactions. With plain files, applications must implement much of the validation, concurrent-update handling and recovery behavior themselves.",
+          "points": [
+            {
+              "text": "DBMS adds administrative overhead."
+            }
+          ],
+          "example": "Two programs editing the same CSV need their own coordination; a database provides transaction and concurrency mechanisms for shared records."
+        },
+        {
+          "title": "SQL vs NoSQL",
+          "label": "Definition",
+          "definition": "SQL-oriented relational databases represent related facts through tables and commonly use SQL to query them. NoSQL describes several other models, including documents, key-value pairs and graphs; model choice should follow relationships, access patterns and required guarantees rather than a claim that one category is always faster.",
+          "points": [
+            {
+              "text": "NoSQL includes document, key-value, graph and wide-column models."
+            },
+            {
+              "text": "Both can support transactions; choose based on access patterns and consistency needs."
+            }
+          ],
+          "example": "An order system may benefit from relational constraints, while a graph model can suit repeated traversal of complex relationships."
+        },
+        {
+          "title": "Schema vs instance",
+          "label": "Definition",
+          "definition": "A schema is the definition of a database's structure, including columns, types, keys and rules. A database instance is the actual collection of stored values at a particular moment; changing rows usually changes the instance without changing that definition.",
+          "points": [
+            {
+              "term": "Schema",
+              "text": "Table names, column types, keys and constraints define what data is allowed."
+            },
+            {
+              "term": "Instance",
+              "text": "The current rows can change through inserts, updates and deletes without changing the schema."
+            }
+          ],
+          "example": "Employee(id, name, salary) describes a table schema. Its current employee records form part of the database instance."
+        },
+        {
+          "title": "Tuple, attribute, domain, degree and cardinality",
+          "label": "Definition",
+          "definition": "These terms describe the structure and contents of a relation: tuples are rows, attributes are columns, and domains describe permitted values. Degree counts attributes, while relation cardinality counts rows, allowing structure and current data size to be discussed separately.",
+          "points": [
+            {
+              "term": "Tuple",
+              "text": "A single row representing one record, such as one employee."
+            },
+            {
+              "term": "Attribute",
+              "text": "A named column describing one property, such as salary."
+            },
+            {
+              "term": "Domain",
+              "text": "The set of valid values for an attribute, such as permitted status codes."
+            },
+            {
+              "term": "Degree",
+              "text": "The number of attributes (columns) in the relation."
+            },
+            {
+              "term": "Cardinality",
+              "text": "The number of tuples (rows) in the relation; relationship cardinality is a separate ER-modeling concept."
+            }
+          ],
+          "example": "A table with 5 columns and 100 employee rows has degree 5 and cardinality 100."
+        },
+        {
+          "title": "What is a super key",
+          "label": "Definition",
+          "definition": "A super key is a set of one or more attributes whose combined values uniquely identify each row in every valid state of a relation. It may include unnecessary attributes, so uniqueness alone does not mean that the identifying set is minimal.",
+          "points": [
+            {
+              "text": "It may contain unnecessary attributes."
+            }
+          ],
+          "example": "If student_id is unique, both {student_id} and {student_id, name} are super keys; the second contains an unnecessary name attribute."
+        },
+        {
+          "title": "What is a candidate key",
+          "label": "Definition",
+          "definition": "A candidate key is a minimal super key: its attributes uniquely identify a row, and removing any attribute would lose that guarantee. A relation can have several candidate keys, each representing a different valid way to identify the same records.",
+          "points": [
+            {
+              "text": "A table may have multiple candidate keys."
+            }
+          ],
+          "example": "If student_id and registration_number are each required and unique, either can be a candidate key; neither needs the student's name."
+        },
+        {
+          "title": "What is a primary key",
+          "label": "Definition",
+          "definition": "A primary key is the candidate key selected as the main identifier for the rows of a table. In relational design it is unique and non-NULL, and other tables can reference it; one primary-key constraint can contain several columns.",
+          "points": [
+            {
+              "text": "It cannot contain NULL."
+            },
+            {
+              "text": "A table has one primary key, possibly consisting of multiple columns."
+            }
+          ],
+          "example": "Enrollment can use (student_id, course_id) as one composite primary key, preventing duplicate enrollment in the same course."
+        },
+        {
+          "title": "What is an alternate key",
+          "label": "Definition",
+          "definition": "An alternate key is a candidate key that was not chosen as the primary key. It still represents a valid minimal identifier and should retain the required uniqueness and non-NULL rules rather than becoming an unchecked ordinary attribute.",
+          "example": "If student_id is the primary key, a required unique registration_number can remain an alternate key."
+        },
+        {
+          "title": "What is a foreign key",
+          "label": "Definition",
+          "definition": "A foreign key is a declared relationship that requires a referencing column or column combination to match an allowed key in a referenced table. It prevents dangling references; depending on its constraints, it can permit NULLs and repeated references to the same parent.",
+          "points": [
+            {
+              "text": "It enforces referential integrity; duplicates and NULL may be allowed."
+            }
+          ],
+          "example": "Many Employee rows can reference Department.id = 1, but a non-NULL reference to a nonexistent department is invalid when enforcement is enabled."
+        },
+        {
+          "title": "What is a composite key",
+          "label": "Definition",
+          "definition": "A composite key identifies a row using a combination of two or more attributes rather than a single attribute. Individual components may repeat, but their complete combination must uniquely identify the row when the composite key is declared unique or primary.",
+          "example": "Student 7 can take course 10 and course 11; course 10 can include many students, but Enrollment(7, 10) appears only once."
+        },
+        {
+          "title": "Natural vs surrogate key",
+          "label": "Definition",
+          "definition": "A natural key uses a real-world business identifier, while a surrogate key is created solely to identify a stored row. Natural keys express business meaning; surrogate keys can provide stable references when that meaning changes, but business uniqueness still needs separate enforcement.",
+          "points": [
+            {
+              "term": "Natural key",
+              "text": "Has business meaning, such as a registration number, and must remain unique under the business rules."
+            },
+            {
+              "term": "Surrogate key",
+              "text": "Usually an integer or generated identifier with no business meaning; it simplifies references when business values change."
+            }
+          ],
+          "note": "A surrogate primary key does not replace UNIQUE constraints on business identifiers."
+        },
+        {
+          "title": "Primary key vs UNIQUE",
+          "label": "Definition",
+          "definition": "A primary key and a UNIQUE constraint both prevent duplicate identifying combinations, but the primary key designates the table's main row identity and requires non-NULL components in relational design. Several UNIQUE constraints can coexist, and their treatment of NULL depends on the database.",
+          "points": [
+            {
+              "text": "Primary key is unique and NOT NULL; multiple UNIQUE constraints are possible and MySQL permits multiple NULLs in a UNIQUE column."
+            }
+          ],
+          "example": "MySQL permits multiple NULLs in a nullable UNIQUE email column, while a primary-key value cannot be NULL."
+        },
+        {
+          "title": "Candidate key vs super key",
+          "label": "Definition",
+          "definition": "Both candidate keys and super keys guarantee unique identification, but candidate keys additionally require minimality. To test minimality, remove one attribute at a time: if the remaining set is still guaranteed unique, the original set is only a nonminimal super key.",
+          "example": "{student_id, name} is not a candidate key when student_id alone is sufficient."
+        },
+        {
+          "title": "How do the different keys relate in a real table",
+          "label": "Explanation",
+          "definition": "Key names describe different roles, so the same attribute can satisfy several key categories at once. Start by identifying all minimal unique identifiers, choose one primary key, and distinguish the remaining identifiers from larger sets that merely happen to contain a key.",
+          "points": [
+            {
+              "text": "If both identifiers are required and unique, each is a candidate key."
+            },
+            {
+              "text": "Choose student_id as the primary key; registration_number becomes an alternate key."
+            },
+            {
+              "text": "The pair (student_id, name) is a super key, but it is not minimal because student_id alone identifies the row."
+            }
+          ],
+          "example": "Student.id can be a candidate, primary and surrogate key; a required registration_number can be a natural alternate key."
+        },
+        {
+          "title": "How should you choose a primary key",
+          "label": "Explanation",
+          "definition": "Choose a primary key that identifies records reliably throughout their lifetime and is practical to reference from other tables. Evaluate uniqueness, stability, availability and size; a generated ID often helps, but it does not establish the uniqueness of business values.",
+          "points": [
+            {
+              "text": "Names change and are not necessarily unique; email addresses can change too."
+            },
+            {
+              "text": "A generated ID simplifies references, but business rules still need their own UNIQUE constraints."
+            },
+            {
+              "text": "Adding an ID does not automatically prevent duplicate registrations."
+            }
+          ],
+          "example": "A person can change an email address without changing a stable person_id used by orders and other records."
+        },
+        {
+          "title": "How does a foreign key model a relationship",
+          "label": "Explanation",
+          "definition": "A foreign key models a relationship by storing a parent's identifying value in a dependent row. The relationship's multiplicity and optionality come from the surrounding constraints: repeated references support many children, UNIQUE limits repeats, and NOT NULL makes the reference mandatory.",
+          "points": [
+            {
+              "text": "Many employees can share the same department, so the referencing column is normally not unique."
+            },
+            {
+              "text": "A NULL department can represent an unassigned employee when allowed."
+            },
+            {
+              "text": "A foreign key prevents a non-NULL reference to a department that does not exist."
+            }
+          ],
+          "example": "Employee.dept_id connects each assigned employee to a Department row without copying the department's name into the employee record."
+        },
+        {
+          "title": "What is the difference between schema design and current sample data",
+          "label": "Definition",
+          "definition": "Schema design records rules that must hold for every permitted future dataset, whereas sample data shows only one current state. A column is not a key merely because its current values are different; the business must guarantee that its values remain unique.",
+          "points": [
+            {
+              "text": "Three employees may happen to have different names; that does not make name a candidate key unless the business guarantees uniqueness."
+            }
+          ],
+          "example": "Five employees with different names do not justify making name a key, because a future employee can share an existing name."
+        }
+      ]
     },
     {
       "id": 2,
