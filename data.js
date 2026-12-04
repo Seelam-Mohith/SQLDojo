@@ -1360,8 +1360,243 @@ const DATA={
     {
       "id": 6,
       "title": "Security, recovery and distributed databases",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "Understand aggregation grain",
+          "explanation": "This small analytical report produces one row per status from transactional order data. An OLTP application would more often retrieve or change an individual order.",
+          "sql": "SELECT status, COUNT(*) AS order_count, SUM(amount) AS total_amount\nFROM Orders\nGROUP BY status\nORDER BY status;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "SQL injection",
+          "label": "Definition",
+          "definition": "SQL injection occurs when untrusted input becomes part of a statement's SQL structure instead of remaining data. Parameter binding separates values from the command, while allowlisting controls dynamic identifiers; escaping alone is a fragile replacement for that separation.",
+          "points": [
+            {
+              "text": "Prevent it using parameterized queries, allowlisted identifiers, least privilege and safe error handling; escaping alone is not the preferred defense."
+            }
+          ],
+          "example": "A name containing a quote must be passed as a bound value, not inserted into a concatenated SQL string."
+        },
+        {
+          "title": "Authentication vs authorization",
+          "label": "Definition",
+          "definition": "Authentication establishes which identity is connecting; authorization checks what that identity may access or change. A successful login should not imply unrestricted database privileges, so applications and database roles should receive only the permissions needed for their responsibilities.",
+          "points": [
+            {
+              "term": "Authentication",
+              "text": "Verifies who is connecting, for example through credentials or an identity provider."
+            },
+            {
+              "term": "Authorization",
+              "text": "Checks permissions to read or modify specific objects and perform operations."
+            },
+            {
+              "term": "Least privilege",
+              "text": "Grant only the capabilities needed for the application's work. GRANT and REVOKE manage SQL privileges in supporting database systems."
+            }
+          ]
+        },
+        {
+          "title": "Backup vs recovery",
+          "label": "Definition",
+          "definition": "A backup preserves a recoverable copy of data, whereas recovery restores a usable database after loss or failure. Recovery can include restoring copies and replaying logs; a backup strategy is incomplete until its restoration process and acceptable data-loss window have been tested.",
+          "points": [
+            {
+              "term": "Backup",
+              "text": "Creates a copy that can outlast corruption, deletion or loss of the running database."
+            },
+            {
+              "term": "Recovery",
+              "text": "Restores a backup and, where available, replays logs to reach a desired recovery point."
+            },
+            {
+              "term": "Verification",
+              "text": "Test restoration regularly; the existence of a backup file alone does not prove that it is usable."
+            }
+          ]
+        },
+        {
+          "title": "WAL, checkpoints, undo and redo",
+          "label": "Definition",
+          "definition": "Write-ahead logging requires relevant log information to reach durable storage before corresponding changed data pages are persisted. Checkpoints limit recovery work, redo reapplies logged changes where needed, and undo reverses incomplete work in designs that use it; engine architectures implement these roles differently.",
+          "points": [
+            {
+              "text": "Checkpoints bound recovery work."
+            },
+            {
+              "text": "Undo reverses incomplete changes; redo reapplies logged changes as required."
+            }
+          ],
+          "example": "After a crash, recovery can reconstruct committed changes from durable log records even when some updated pages had not yet been flushed."
+        },
+        {
+          "title": "OLTP vs OLAP",
+          "label": "Definition",
+          "definition": "OLTP supports the short, frequent operations that run an application, while OLAP supports broader analysis across many records and often historical data. The distinction concerns workload shape and goals, influencing schema design, storage layout, indexing and acceptable response times.",
+          "points": [
+            {
+              "term": "OLTP",
+              "text": "Online Transaction Processing: many short operations on individual records, such as creating an order or updating stock."
+            },
+            {
+              "term": "OLAP",
+              "text": "Online Analytical Processing: larger scans and aggregations, such as reporting monthly revenue by region."
+            }
+          ]
+        },
+        {
+          "title": "Partitioning vs sharding",
+          "label": "Definition",
+          "definition": "Partitioning divides a logical dataset into manageable parts according to a rule, while sharding distributes parts across independently managed database nodes. Both require a placement key, but sharding adds cross-node routing, balancing and transaction challenges that local table partitioning may not have.",
+          "points": [
+            {
+              "text": "Both can use range or hash keys."
+            }
+          ],
+          "example": "Orders can be partitioned by month on one server, or sharded by customer_id across several servers."
+        },
+        {
+          "title": "Replication",
+          "label": "Definition",
+          "definition": "Replication maintains copies of database data on multiple nodes by propagating changes from a source or coordinated writers. It can improve read capacity and resilience, but lag, conflict handling and failover guarantees depend on the replication design; copied mistakes remain copied mistakes.",
+          "points": [
+            {
+              "text": "Asynchronous replicas may lag."
+            }
+          ],
+          "example": "An asynchronous replica can serve reports while briefly missing a newly committed order."
+        },
+        {
+          "title": "CAP theorem",
+          "label": "Definition",
+          "definition": "CAP states that during a network partition, a distributed system cannot guarantee both linearizable consistency and availability for every request to a non-failing node. It is a statement about behavior under communication failure, not a rule that systems simply choose any two desirable properties at all times.",
+          "points": [
+            {
+              "text": "It must trade one against the other."
+            }
+          ],
+          "example": "Disconnected replicas must either coordinate by refusing some work or accept the possibility that clients observe incompatible histories."
+        },
+        {
+          "title": "ACID vs BASE",
+          "label": "Definition",
+          "definition": "ACID describes transaction properties, while BASE describes an approach favoring availability and eventual convergence under suitable conditions. They discuss different aspects of system behavior, so a system may use strong local transactions while asynchronously propagating data between components rather than fitting one universal label.",
+          "points": [
+            {
+              "text": "BASE describes basically available, soft state, eventually consistent approaches; they are not mutually exclusive at system level."
+            }
+          ],
+          "example": "A service can commit an order transaction locally and update a reporting replica later."
+        },
+        {
+          "title": "Horizontal vs vertical scaling",
+          "label": "Definition",
+          "definition": "Vertical scaling increases the resources of an existing node, while horizontal scaling adds nodes and distributes responsibility. Adding hardware and distributing data solve capacity problems differently, and horizontal scaling requires a design for routing, coordination and uneven workloads rather than merely starting more servers.",
+          "points": [
+            {
+              "term": "Vertical scaling",
+              "text": "Add CPU, memory or storage capacity to an existing node."
+            },
+            {
+              "term": "Horizontal scaling",
+              "text": "Add nodes and distribute work; this introduces coordination and data-placement decisions."
+            }
+          ]
+        },
+        {
+          "title": "NoSQL types",
+          "label": "Definition",
+          "definition": "NoSQL includes several data models rather than one kind of database: document, key-value, wide-column and graph systems organize access differently. Select a model by the operations and relationships it serves, and evaluate transaction and consistency guarantees for the particular product and configuration.",
+          "points": [
+            {
+              "text": "Choose based on data relationships and query patterns."
+            }
+          ],
+          "example": "A graph model represents nodes and edges explicitly, while a key-value model retrieves a value by a known key."
+        },
+        {
+          "title": "Data warehouse, star and snowflake schema",
+          "label": "Definition",
+          "definition": "A data warehouse integrates data for historical analysis and reporting, often using fact tables for measured events and dimensions for descriptive context. A star schema keeps dimensions relatively denormalized; a snowflake schema splits some dimension relationships into additional normalized tables.",
+          "points": [
+            {
+              "text": "Star schema has a central fact table and denormalized dimensions; snowflake normalizes dimensions."
+            }
+          ],
+          "example": "A Sales fact table can reference Date, Product and Store dimensions to report revenue by month and region."
+        },
+        {
+          "title": "Connection pooling",
+          "label": "Definition",
+          "definition": "Connection pooling reuses a bounded set of established database connections instead of opening a new connection for every request. It reduces setup overhead and controls concurrency, but pooled sessions need correct cleanup so transaction state or session settings do not leak between callers.",
+          "example": "Return a connection only after committing or rolling back its transaction; otherwise the next request can inherit unfinished work."
+        },
+        {
+          "title": "Relational algebra",
+          "label": "Definition",
+          "definition": "Relational algebra is a formal collection of operations that transform relations into other relations. It provides a foundation for reasoning about queries and optimizer rewrites; mathematical relations use set semantics, whereas SQL commonly preserves duplicates unless explicitly told to remove them.",
+          "example": "Selection keeps matching rows, projection keeps chosen attributes, and a join combines compatible facts using a condition."
+        },
+        {
+          "title": "What does a parameterized query protect",
+          "label": "Definition",
+          "definition": "A parameterized query fixes the statement's structure and passes user-supplied values separately, so a value cannot become executable syntax through quoting tricks. Parameters normally represent values rather than identifiers or keywords, so dynamic table names and sort directions still need strict allowed choices.",
+          "points": [
+            {
+              "text": "Parameters generally cannot replace table names, column names or ASC/DESC keywords."
+            },
+            {
+              "text": "For dynamic sorting, map an allowed user choice to a known identifier rather than inserting arbitrary text."
+            }
+          ],
+          "example": "Bind a requested salary threshold, but map a requested sort field to one of a few known column names."
+        },
+        {
+          "title": "Why is replication not a backup",
+          "label": "Explanation",
+          "definition": "Replication is not a replacement for backups because it usually propagates the current changes, including accidental deletions or corruption that reaches the replication stream. Recoverable historical copies, retention policies and tested restore procedures protect against failures that live replicas may faithfully reproduce.",
+          "points": [
+            {
+              "text": "Keep recoverable backups with retention and test restoring them."
+            },
+            {
+              "text": "Recovery point objective describes acceptable data loss; recovery time objective describes acceptable downtime."
+            },
+            {
+              "text": "Use these targets to choose backup frequency and recovery procedures."
+            }
+          ],
+          "example": "If a faulty statement deletes every order and replicates successfully, a pre-deletion backup or recoverable log history is still needed."
+        },
+        {
+          "title": "How does replica lag affect a user",
+          "label": "Explanation",
+          "definition": "Replica lag is the delay between a change committing at its source and becoming visible at a replica. It can make a user's follow-up read appear to undo a successful write, so applications needing read-your-writes behavior must choose routing or consistency mechanisms deliberately.",
+          "points": [
+            {
+              "text": "Reading a just-edited profile from that replica can show old values."
+            },
+            {
+              "text": "Workloads needing read-your-writes behavior may route follow-up reads to the primary or use a consistency mechanism."
+            }
+          ],
+          "example": "After saving a new profile name on the primary, immediately reading an asynchronous replica can briefly show the old name."
+        },
+        {
+          "title": "What is a concrete CAP tradeoff",
+          "label": "Definition",
+          "definition": "A concrete CAP decision appears when nodes cannot communicate but clients continue sending requests. A system that preserves one linearizable history may reject or delay operations on an isolated side, while continuing to serve independently can require weaker consistency and later conflict handling.",
+          "points": [
+            {
+              "text": "CAP availability is a specific guarantee about requests to non-failing nodes during a partition, not a general uptime percentage."
+            }
+          ],
+          "example": "Two isolated nodes cannot both independently confirm ownership of the same last ticket while also guaranteeing one immediately consistent history."
+        }
+      ]
     },
     {
       "id": 7,
