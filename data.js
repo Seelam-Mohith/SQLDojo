@@ -290,8 +290,259 @@ const DATA={
     {
       "id": 2,
       "title": "Constraints and ER modeling",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "Find optional relationships",
+          "explanation": "A NULL department is different from an invalid non-NULL reference. This query finds employees who are unassigned in the sample data.",
+          "sql": "SELECT id, name, dept_id\nFROM Employee\nWHERE dept_id IS NULL;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "What are constraints",
+          "label": "Definition",
+          "definition": "Constraints are rules attached to a database schema that the database checks when relevant data is inserted, changed or removed. They place essential validation near the stored data, helping preserve valid records even when several applications write to the same tables.",
+          "points": [
+            {
+              "term": "NOT NULL",
+              "text": "Requires a column to contain a value."
+            },
+            {
+              "term": "UNIQUE",
+              "text": "Prevents duplicate non-NULL values or duplicate key combinations; NULL handling depends on the database."
+            },
+            {
+              "term": "PRIMARY KEY",
+              "text": "Identifies each row uniquely. In relational design, every component must be non-NULL."
+            },
+            {
+              "term": "FOREIGN KEY",
+              "text": "Requires a reference to match an allowed key in the referenced table, unless a permitted NULL is used."
+            },
+            {
+              "term": "CHECK",
+              "text": "Tests a condition such as salary >= 0; add NOT NULL separately when missing values must be rejected."
+            },
+            {
+              "term": "DEFAULT",
+              "text": "Supplies a value when the column is omitted; it does not by itself restrict values that are explicitly supplied."
+            }
+          ]
+        },
+        {
+          "title": "Entity, referential and domain integrity",
+          "label": "Definition",
+          "definition": "Data integrity means that stored facts obey the rules required to make them meaningful and trustworthy. Entity integrity concerns row identity, referential integrity concerns valid relationships, and domain integrity concerns the allowed values of individual attributes; these rules address different sources of invalid data.",
+          "points": [
+            {
+              "term": "Entity integrity",
+              "text": "Every row has a valid, unique identity through its primary key."
+            },
+            {
+              "term": "Referential integrity",
+              "text": "A non-NULL foreign key points to an existing referenced row."
+            },
+            {
+              "term": "Domain integrity",
+              "text": "Values conform to permitted types, ranges and rules, such as a nonnegative salary."
+            }
+          ]
+        },
+        {
+          "title": "What is CASCADE",
+          "label": "Definition",
+          "definition": "A cascading action instructs the database to propagate a referenced-row update or deletion to dependent rows automatically. It belongs to a foreign-key relationship and must reflect the intended ownership of those rows; other actions can instead reject the change or clear the reference.",
+          "points": [
+            {
+              "term": "ON DELETE CASCADE",
+              "text": "Deletes dependent rows when their parent is deleted."
+            },
+            {
+              "term": "ON UPDATE CASCADE",
+              "text": "Updates dependent foreign-key values when the referenced key changes."
+            },
+            {
+              "term": "SET NULL",
+              "text": "Clears a reference instead of removing the dependent row; the column must permit NULL."
+            },
+            {
+              "term": "RESTRICT",
+              "text": "Rejects a parent change when dependent references would be left invalid."
+            }
+          ],
+          "note": "A cascade can affect many rows across several tables. Choose the action according to ownership and retention rules."
+        },
+        {
+          "title": "What is an ER model",
+          "label": "Definition",
+          "definition": "An Entity-Relationship (ER) model is a conceptual description of the things a system stores information about and the relationships between them. It captures entities, attributes, identifiers, cardinality and participation before those ideas are translated into tables and constraints.",
+          "example": "A college model connects Student and Course through Enrollment, with grade belonging to the enrollment relationship."
+        },
+        {
+          "title": "Entity vs attribute",
+          "label": "Definition",
+          "definition": "An entity is a distinguishable real-world or conceptual object represented in a data model; an attribute is a property used to describe it. An entity type describes a category, while an entity instance is one particular member of that category.",
+          "points": [
+            {
+              "text": "An attribute describes it, such as name or age."
+            }
+          ],
+          "example": "Student is an entity type, the student with ID 7 is an instance, and name and birth_date are attributes."
+        },
+        {
+          "title": "Strong vs weak entity",
+          "label": "Definition",
+          "definition": "A strong entity has an identifier that distinguishes it independently of another entity, while a weak entity is identified through an owner plus a partial identifier. Existence dependence and the identifying relationship matter; simply having a foreign key does not make an entity weak.",
+          "points": [
+            {
+              "text": "A weak entity depends on an owner entity and typically uses the owner's key plus a partial key."
+            }
+          ],
+          "example": "An order line numbered 1 is identified by (order_id, line_number), because line_number alone is not unique across orders."
+        },
+        {
+          "title": "Types of attributes",
+          "label": "Definition",
+          "definition": "An attribute describes one aspect of an entity, and its modeling category explains how its values are represented or obtained. Distinguishing simple, composite, multivalued, stored and derived attributes helps decide which facts belong in columns, separate tables or calculated expressions.",
+          "points": [
+            {
+              "term": "Simple",
+              "text": "Cannot be divided into meaningful smaller components in the model, such as a status code."
+            },
+            {
+              "term": "Composite",
+              "text": "Contains meaningful components, such as an address containing city and postal code."
+            },
+            {
+              "term": "Single-valued",
+              "text": "Has one value per entity, such as a birth date."
+            },
+            {
+              "term": "Multivalued",
+              "text": "Can have several values per entity, such as phone numbers; usually mapped to a separate table."
+            },
+            {
+              "term": "Stored",
+              "text": "Kept directly, such as birth_date."
+            },
+            {
+              "term": "Derived",
+              "text": "Calculated from other values, such as age from birth_date and the current date."
+            }
+          ]
+        },
+        {
+          "title": "Relationship cardinality",
+          "label": "Definition",
+          "definition": "Relationship cardinality specifies the allowed number of associated entity instances on each side of a relationship. It describes maximum multiplicity, such as one-to-many, while minimum participation determines whether having a related instance is optional or mandatory.",
+          "points": [
+            {
+              "term": "One-to-one (1:1)",
+              "text": "Each row relates to at most one row on the other side; commonly enforced with a UNIQUE foreign key."
+            },
+            {
+              "term": "One-to-many (1:N)",
+              "text": "One department can have many employees; the foreign key goes in Employee."
+            },
+            {
+              "term": "Many-to-many (M:N)",
+              "text": "Students can take many courses and courses can have many students; use an Enrollment junction table."
+            }
+          ]
+        },
+        {
+          "title": "Participation constraints",
+          "label": "Definition",
+          "definition": "Participation constraints specify the minimum involvement an entity must have in a relationship. Total participation requires every instance to participate, while partial participation allows instances without a related partner; these requirements guide nullability and other enforcement choices.",
+          "points": [
+            {
+              "term": "Total participation",
+              "text": "Every entity instance must participate; for example, every order must belong to a customer."
+            },
+            {
+              "term": "Partial participation",
+              "text": "Participation is optional; for example, an employee may not yet be assigned to a department."
+            }
+          ],
+          "example": "Every order may require a customer, while a newly registered customer can exist before placing any order."
+        },
+        {
+          "title": "How to map ER to tables",
+          "label": "Explanation",
+          "definition": "Mapping an ER model to tables means choosing relational structures that preserve the model's identities, relationships and business rules. Entity tables, foreign keys, junction tables, uniqueness and nullability must work together; drawing the relationship alone does not enforce it.",
+          "steps": [
+            "Create a table for each entity and choose its primary key.",
+            "For a one-to-many relationship, place the parent key as a foreign key on the many side.",
+            "For a many-to-many relationship, create a junction table with foreign keys to both entities.",
+            "For a one-to-one relationship, use a UNIQUE foreign key where appropriate.",
+            "Use NOT NULL and other constraints to express mandatory participation and valid values."
+          ]
+        },
+        {
+          "title": "Example: table constraints",
+          "label": "Definition",
+          "definition": "This table definition combines several independent rules for employee records: identity, required names, unique emails, salary validation and department references. Each constraint checks a particular property; the optional department and nullable salary are intentional consequences of omitting NOT NULL from those columns.",
+          "sql": "CREATE TABLE Employee (\nid INT PRIMARY KEY,\nname VARCHAR(100) NOT NULL,\nemail VARCHAR(150) UNIQUE,\ndept_id INT,\nsalary DECIMAL(12,2) CHECK (salary >= 0),\nFOREIGN KEY (dept_id) REFERENCES Department(id)\n);\n",
+          "example": "CHECK (salary >= 0) rejects a negative salary but does not by itself require a salary to be supplied."
+        },
+        {
+          "title": "How do constraints work together",
+          "label": "Explanation",
+          "definition": "Constraints complement one another rather than replacing one another: a valid range does not necessarily require a value, and uniqueness does not necessarily prohibit NULL. Describe the complete business requirement first, then combine the constraints needed to enforce all parts of it.",
+          "points": [
+            {
+              "text": "A CHECK such as salary >= 0 does not itself reject NULL because an unknown check result is generally accepted."
+            },
+            {
+              "text": "Use salary NOT NULL together with CHECK when salary must always be present and nonnegative."
+            }
+          ],
+          "example": "A required nonnegative salary needs both NOT NULL and CHECK (salary >= 0)."
+        },
+        {
+          "title": "Where does the foreign key go in a one-to-many relationship",
+          "label": "Explanation",
+          "definition": "In a one-to-many relationship, store the parent's key in each child row so every child can reference its parent independently. Repeating the parent key across children is expected; placing a list of child identifiers in the parent makes ordinary relational validation and querying harder.",
+          "points": [
+            {
+              "text": "Storing a comma-separated list of employee IDs inside Department makes joins, constraints and updates harder."
+            },
+            {
+              "text": "A foreign key plus NOT NULL makes each employee's department mandatory."
+            }
+          ],
+          "example": "Department 3 can have many Employee rows whose dept_id is 3; Employee.dept_id should not be UNIQUE for that relationship."
+        },
+        {
+          "title": "How do you implement a many-to-many relationship",
+          "label": "Explanation",
+          "definition": "A many-to-many relationship needs a junction table because neither side can store a single foreign key that captures every association. Each junction row identifies one pair, and a unique pair constraint prevents accidental duplicate associations while allowing many pairs on both sides.",
+          "points": [
+            {
+              "text": "A composite primary key on both columns prevents enrolling the same student in the same course twice."
+            },
+            {
+              "text": "Extra relationship attributes, such as enrollment_date or grade, belong in Enrollment."
+            }
+          ],
+          "example": "Enrollment(student_id, course_id, grade) stores one student's participation and grade in one course."
+        },
+        {
+          "title": "When is cascading deletion appropriate",
+          "label": "Explanation",
+          "definition": "Cascading deletion is appropriate when dependent records are owned by a parent and should cease to exist when that parent is removed. It is less appropriate when records have independent historical or retention value; inspect the full dependency chain before choosing automatic deletion.",
+          "points": [
+            {
+              "text": "RESTRICT is often safer when deleting a parent should require an explicit business decision."
+            },
+            {
+              "text": "Draw the dependency chain before adding cascades: deleting one parent can remove many descendant rows."
+            }
+          ],
+          "example": "Temporary cart items can disappear with their cart, while invoices may need retention even if a customer account is closed."
+        }
+      ]
     },
     {
       "id": 3,
