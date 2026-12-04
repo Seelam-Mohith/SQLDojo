@@ -547,8 +547,241 @@ const DATA={
     {
       "id": 3,
       "title": "Normalization",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "Reassemble separated facts",
+          "explanation": "Employee stores the department reference while Department stores its name. Joining them retrieves both facts without repeating the department name in every stored employee row.",
+          "sql": "SELECT e.name AS employee, d.name AS department\nFROM Employee AS e\nJOIN Department AS d ON e.dept_id = d.id\nORDER BY d.name, e.id;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "What is normalization",
+          "label": "Definition",
+          "definition": "Normalization is a method of organizing relational data using keys and dependencies so that independent facts are stored in appropriate relations. Its purpose is to reduce avoidable repetition and maintenance anomalies while preserving the ability to reconstruct the original information through valid joins.",
+          "example": "Store a department's name once in Department rather than repeating it in every employee record."
+        },
+        {
+          "title": "What are anomalies",
+          "label": "Definition",
+          "definition": "An anomaly is a situation in which a table's organization makes inserting, updating or deleting one fact depend on unrelated facts. Repeated storage can create contradictions or accidental information loss, which normalization addresses by separating facts according to their dependencies.",
+          "points": [
+            {
+              "term": "Insertion anomaly",
+              "text": "A new fact cannot be stored without an unrelated fact.",
+              "example": "A department cannot be added until an employee exists."
+            },
+            {
+              "term": "Update anomaly",
+              "text": "The same fact appears in many rows and can become inconsistent.",
+              "example": "Renaming a department requires updating every employee row containing its name."
+            },
+            {
+              "term": "Deletion anomaly",
+              "text": "Deleting one fact unintentionally removes another.",
+              "example": "Removing the last employee also removes the only stored record of the department."
+            }
+          ]
+        },
+        {
+          "title": "Functional dependency",
+          "label": "Definition",
+          "definition": "A functional dependency X -> Y means that every permitted pair of rows with the same X values must also have the same Y values. X determines Y under the business rules; the dependency does not require Y to identify X or describe a calculation.",
+          "points": [
+            {
+              "text": "Example: employee_id determines employee_name."
+            }
+          ],
+          "example": "employee_id -> employee_name means one employee ID has one name in the model, but several employees can share that name."
+        },
+        {
+          "title": "Partial dependency",
+          "label": "Definition",
+          "definition": "A partial dependency occurs when a non-prime attribute depends on only part of a composite candidate key. Because that fact belongs to a smaller determinant than the full key, it is repeated across several combinations and violates Second Normal Form.",
+          "example": "In Enrollment(student_id, course_id, student_name), student_name depends on student_id rather than the entire enrollment key."
+        },
+        {
+          "title": "Transitive dependency",
+          "label": "Definition",
+          "definition": "A transitive dependency expresses determination through an intermediate attribute: X determines Y and Y determines Z, so X also determines Z. In common normalization problems, storing a non-key fact reached through another non-key fact creates redundancy that should be examined for 3NF.",
+          "example": "employee_id determines dept_id, and dept_id determines dept_name; storing dept_name in every employee repeats a department fact."
+        },
+        {
+          "title": "1NF",
+          "label": "Definition",
+          "definition": "First Normal Form (1NF) requires attributes to contain single values from their domains rather than repeating groups of the same kind of fact. What counts as a value depends on the chosen domain, but lists of independently meaningful phone numbers usually need separate rows.",
+          "points": [
+            {
+              "term": "Problem",
+              "text": "A phone_numbers column containing a comma-separated list makes individual numbers difficult to constrain and query."
+            },
+            {
+              "term": "Solution",
+              "text": "Store each number in a separate StudentPhone(student_id, phone_number) row."
+            }
+          ],
+          "example": "StudentPhone(student_id, phone_number) can store several numbers without phone1, phone2 and phone3 columns."
+        },
+        {
+          "title": "2NF",
+          "label": "Definition",
+          "definition": "Second Normal Form (2NF) requires 1NF and no partial dependency of a non-prime attribute on any candidate key. Non-prime attributes must depend on the full identifying combination, so facts about only one component of a composite key should be stored separately.",
+          "points": [
+            {
+              "term": "Non-prime attribute",
+              "text": "An attribute that is not part of any candidate key."
+            },
+            {
+              "term": "Partial dependency",
+              "text": "A non-prime attribute depends on only a proper subset of a composite candidate key."
+            },
+            {
+              "term": "Solution",
+              "text": "Move student_name out of Enrollment(student_id, course_id, student_name) into Student, because student_id alone determines the name."
+            }
+          ]
+        },
+        {
+          "title": "3NF",
+          "label": "Definition",
+          "definition": "Third Normal Form (3NF) requires that every nontrivial dependency X -> A have X as a super key or A as a prime attribute. In typical business tables this removes misplaced non-key facts determined through another non-key fact, while retaining the precise prime-attribute exception.",
+          "points": [
+            {
+              "term": "Practical interpretation",
+              "text": "In common designs, remove non-key facts that depend on other non-key facts rather than directly on a candidate key."
+            },
+            {
+              "term": "Example dependency",
+              "text": "employee_id -> dept_id -> dept_name repeats department names across employees."
+            },
+            {
+              "term": "Solution",
+              "text": "Store dept_name in Department(dept_id, dept_name) and reference that department from Employee."
+            }
+          ],
+          "note": "A generated single-column primary key alone does not prove a table is in 3NF."
+        },
+        {
+          "title": "BCNF",
+          "label": "Definition",
+          "definition": "Boyce-Codd Normal Form (BCNF) requires every determinant of a nontrivial functional dependency to be a super key. It strengthens 3NF by removing the exception for prime dependent attributes, but a BCNF decomposition may sacrifice dependency preservation even when it is lossless.",
+          "points": [
+            {
+              "text": "Stronger than 3NF."
+            }
+          ],
+          "example": "A dependency instructor -> course violates BCNF if an instructor is not a super key of the relation containing that dependency."
+        },
+        {
+          "title": "4NF",
+          "label": "Definition",
+          "definition": "Fourth Normal Form (4NF) requires every determinant of a nontrivial multivalued dependency to be a super key. It separates independent sets of facts that otherwise force every combination to be stored, avoiding redundancy that functional-dependency normalization alone does not remove.",
+          "points": [
+            {
+              "text": "Separates independent multivalued facts, such as hobbies and languages."
+            }
+          ],
+          "example": "If a person's hobbies and languages are independent, use PersonHobby and PersonLanguage rather than storing every hobby-language pair."
+        },
+        {
+          "title": "5NF",
+          "label": "Definition",
+          "definition": "Fifth Normal Form (5NF) requires every nontrivial join dependency to follow from the relation's candidate keys. It addresses cases where a relation can be decomposed into several smaller projections and reconstructed without loss because of specific multiway business relationships.",
+          "example": "Splitting supplier-part-project facts into pairwise relations is valid only when the business rules guarantee their join recreates exactly the permitted triples."
+        },
+        {
+          "title": "Lossless decomposition",
+          "label": "Definition",
+          "definition": "A decomposition is lossless when joining the decomposed relations always recreates exactly the original relation under the stated dependencies. It must neither lose facts nor invent spurious combinations; dependency preservation is a separate property concerning whether rules remain enforceable without joining the tables.",
+          "points": [
+            {
+              "text": "Dependency preservation means constraints can be enforced without joining relations."
+            }
+          ],
+          "example": "A binary split on a shared attribute is lossless under functional dependencies when that shared attribute determines one of the split relations."
+        },
+        {
+          "title": "Normalization vs denormalization",
+          "label": "Definition",
+          "definition": "Normalization separates facts to reduce redundancy and inconsistent updates; denormalization deliberately repeats or precomputes facts to serve a measured workload. Denormalization trades easier reads for extra maintenance, so it needs an authoritative source, synchronization rules and a plan for rebuilding derived data.",
+          "points": [
+            {
+              "text": "Denormalization intentionally duplicates or precomputes data to speed reads, at the cost of extra storage and update complexity."
+            }
+          ],
+          "example": "A daily revenue summary speeds repeated reports, but must be refreshed when source orders change."
+        },
+        {
+          "title": "Worked normalization example",
+          "label": "Definition",
+          "definition": "The enrollment example mixes facts about students, courses, instructors and the enrollment relationship in one table. Normalizing it means identifying which key determines each fact and separating those facts, rather than mechanically adding IDs or splitting columns without understanding their meaning.",
+          "points": [
+            {
+              "text": "Split student and course attributes to achieve 2NF; move instructor_name to Instructor to remove the transitive dependency for 3NF."
+            },
+            {
+              "text": "Final tables: Student, Course, Instructor, Enrollment."
+            }
+          ],
+          "example": "student_id determines student_name; course_id determines course_name and, under the stated assumption, instructor_id."
+        },
+        {
+          "title": "How do you normalize a table step by step",
+          "label": "Explanation",
+          "definition": "Normalize a table by reasoning from its row meaning, candidate keys and business dependencies, then decomposing the misplaced facts in stages. Each stage should improve the relevant normal-form property while preserving information and checking whether the original constraints can still be enforced.",
+          "steps": [
+            "State what one row represents and identify all candidate keys.",
+            "List functional dependencies using business rules, not accidental patterns in sample data.",
+            "Remove repeating groups and multivalued cells to achieve 1NF.",
+            "Remove partial dependencies of non-prime attributes to achieve 2NF.",
+            "Check dependencies against 3NF and move independent facts into their own tables.",
+            "Verify that joins reconstruct the original facts without spurious rows and check dependency preservation."
+          ]
+        },
+        {
+          "title": "What does the enrollment example look like after decomposition",
+          "label": "Definition",
+          "definition": "After decomposition, Student, Instructor and Course each hold facts about their own identifiers, while Enrollment holds the association between a student and a course. This design is valid only under the assumptions used to derive it, including how courses and instructors are related.",
+          "points": [
+            {
+              "text": "This assumes each course has one instructor."
+            },
+            {
+              "text": "If instructors vary by term or section, model CourseOffering separately instead of forcing that assumption into Course."
+            }
+          ],
+          "example": "If the same course has different instructors by term, introduce CourseOffering rather than storing one timeless instructor_id in Course."
+        },
+        {
+          "title": "Why is a single-column primary key not proof of 3NF",
+          "label": "Explanation",
+          "definition": "A single-column primary key does not prove 3NF because non-key attributes can still determine other non-key attributes. Normal forms concern all relevant candidate keys and dependencies, not just the shape of the chosen primary key, so a generated ID cannot remove redundant business facts.",
+          "points": [
+            {
+              "text": "Employee(id, dept_id, dept_name) repeats the department name for each employee."
+            },
+            {
+              "text": "Move dept_name into Department even if Employee.id is a generated primary key."
+            }
+          ],
+          "example": "Employee(id, dept_id, dept_name) still repeats dept_name even when id is a unique generated integer."
+        },
+        {
+          "title": "When should you denormalize",
+          "label": "Explanation",
+          "definition": "Consider denormalization only after a correct model and measurements reveal a read pattern that benefits from duplicated or summarized data. Document the permitted staleness, update mechanism and recovery procedure, because faster reads can otherwise come at the cost of silently inconsistent results.",
+          "points": [
+            {
+              "text": "A maintained daily-sales summary can avoid repeatedly scanning millions of orders, but it needs a refresh strategy and a clear freshness expectation."
+            },
+            {
+              "text": "Document which source is authoritative and how derived data is rebuilt."
+            }
+          ],
+          "example": "Maintain a sales summary for reporting while treating the detailed orders as the authoritative source."
+        }
+      ]
     },
     {
       "id": 4,
