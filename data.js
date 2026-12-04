@@ -1098,8 +1098,264 @@ const DATA={
     {
       "id": 5,
       "title": "Indexing, storage and optimization",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "Inspect a composite-index lookup",
+          "explanation": "SQLite EXPLAIN QUERY PLAN describes the chosen access path. Compare with the same query before creating the index. This tiny dataset is for understanding the plan, not benchmarking. Reset database removes the experimental index.",
+          "sql": "CREATE INDEX IF NOT EXISTS idx_employee_dept_salary\nON Employee(dept_id, salary);\nEXPLAIN QUERY PLAN\nSELECT id, salary FROM Employee\nWHERE dept_id = 1 AND salary >= 60000;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "What is an index",
+          "label": "Definition",
+          "definition": "An index is an auxiliary structure that organizes selected key values with a way to locate the associated rows. It can reduce searching, joining or sorting work for suitable queries, but it occupies storage and must be maintained when the indexed data changes.",
+          "points": [
+            {
+              "term": "Read benefit",
+              "text": "An appropriate index can reduce the work needed for filtering, joining and ordering."
+            },
+            {
+              "term": "Write cost",
+              "text": "Inserts, deletes and updates to indexed values require index maintenance."
+            },
+            {
+              "term": "Storage cost",
+              "text": "Indexes consume disk space and cache capacity."
+            },
+            {
+              "term": "Decision",
+              "text": "Choose indexes for real query patterns and confirm their usefulness with execution plans."
+            }
+          ],
+          "example": "An index on Employee(dept_id, salary) can help find highly paid employees within a particular department."
+        },
+        {
+          "title": "Clustered vs non-clustered index",
+          "label": "Definition",
+          "definition": "A clustered organization stores the table's row data according to an indexing key, while a secondary index stores a separate path to those rows. The implementation determines the row locator; in InnoDB, secondary index entries include the primary-key value needed to find the clustered record.",
+          "points": [
+            {
+              "text": "InnoDB clusters by primary key (or a fallback key)."
+            }
+          ],
+          "example": "A long InnoDB primary key can increase secondary-index storage because that identifying value is carried in secondary entries."
+        },
+        {
+          "title": "B-tree vs B+ tree",
+          "label": "Definition",
+          "definition": "B-trees and B+ trees are balanced search structures that keep lookup depth small as data grows. In the usual textbook distinction, B+ trees keep record references at the leaf level and link leaves for efficient ordered traversal, making them well suited to range-oriented database access.",
+          "points": [
+            {
+              "text": "B+ trees store data pointers at leaves and link leaves for efficient range scans."
+            }
+          ],
+          "example": "Finding salaries between 50000 and 60000 can locate the first matching leaf and then traverse adjacent ordered entries."
+        },
+        {
+          "title": "Hash index",
+          "label": "Definition",
+          "definition": "A hash index maps a search key through a hash function to a bucket containing matching entries. It is useful for equality lookups, but the hash does not preserve key order, so it generally cannot directly support ordered range scans or sorted traversal.",
+          "example": "A hash lookup can find an exact session token, but does not naturally find all tokens alphabetically between two values."
+        },
+        {
+          "title": "Composite index and leftmost prefix",
+          "label": "Definition",
+          "definition": "A composite index orders entries using several columns in a defined sequence, typically comparing the first column before subsequent ones. The leftmost-prefix rule explains why ordinary lookups usually benefit most from conditions beginning with the leading columns; specialized optimizer strategies can provide exceptions.",
+          "points": [
+            {
+              "text": "A query on b alone may not benefit from an ordinary prefix lookup."
+            }
+          ],
+          "example": "An index on (dept_id, salary) groups salaries within each department, rather than creating one global salary ordering."
+        },
+        {
+          "title": "Covering index",
+          "label": "Definition",
+          "definition": "A covering index contains the indexed values needed to answer a particular query without fetching additional columns from the base row in a suitable plan. Coverage belongs to the index-query combination, not to an index in isolation, and some engines still perform visibility checks.",
+          "example": "An index on (dept_id, salary) can cover a query selecting only those two columns while filtering dept_id."
+        },
+        {
+          "title": "Dense vs sparse index",
+          "label": "Definition",
+          "definition": "A dense index has an entry for each search-key value or record according to its design, while a sparse index records only selected positions in ordered data. A sparse lookup finds a starting position and then scans the nearby data, reducing index size at the cost of extra searching.",
+          "example": "A sparse index can point to the first key on each sorted page rather than every record on that page."
+        },
+        {
+          "title": "When should indexes be avoided",
+          "label": "Explanation",
+          "definition": "Avoid an index when its storage and write-maintenance costs outweigh the benefit to actual queries. Redundant indexes, rarely used indexes and indexes poorly aligned with predicates can waste resources, but low selectivity alone is not enough to prove an index is useless.",
+          "example": "An index on a two-value status column might still help a query selecting a very rare status or covering its result columns."
+        },
+        {
+          "title": "Full scan vs index scan",
+          "label": "Definition",
+          "definition": "A table scan reads table data, while an index scan reads index entries; an index seek or range search uses key ordering to target a smaller part of an index. A plan can still read many entries, so the presence of an index does not imply little work.",
+          "points": [
+            {
+              "text": "A selective index seek/range scan can be cheaper, but full scans may win for large result sets."
+            }
+          ],
+          "example": "Retrieving nearly every column from nearly every row can favor a table scan over many secondary-index row lookups."
+        },
+        {
+          "title": "Three-schema architecture",
+          "label": "Definition",
+          "definition": "The three-schema architecture separates the views exposed to users, the complete logical database structure and the physical storage implementation. This separation supports data independence: some storage or logical changes can be absorbed at their layer without forcing all applications to change.",
+          "points": [
+            {
+              "term": "External level",
+              "text": "The subset or view of the database exposed to a particular user or application."
+            },
+            {
+              "term": "Conceptual level",
+              "text": "The logical structure of the whole database, including entities, relationships and constraints."
+            },
+            {
+              "term": "Internal level",
+              "text": "How records, pages and indexes are physically stored."
+            },
+            {
+              "term": "Data independence",
+              "text": "Allows some changes at one level without forcing changes at higher levels; physical and logical independence address different boundaries."
+            }
+          ]
+        },
+        {
+          "title": "1-tier vs 2-tier vs 3-tier",
+          "label": "Definition",
+          "definition": "Application tiers describe the separation of interface, application logic and data management responsibilities. A tier is a deployment or responsibility boundary rather than a database normal form; more tiers can improve separation and control but also add communication and operational complexity.",
+          "points": [
+            {
+              "term": "One tier",
+              "text": "The interface and database operate locally within one application or environment."
+            },
+            {
+              "term": "Two tiers",
+              "text": "A client application connects directly to a database server."
+            },
+            {
+              "term": "Three tiers",
+              "text": "The client communicates with an application server that applies business logic and accesses the database."
+            }
+          ]
+        },
+        {
+          "title": "Pages, blocks and buffers",
+          "label": "Definition",
+          "definition": "Databases transfer and manage data in units such as pages, which can contain several records or index entries. A buffer pool keeps frequently used pages in memory so repeated access need not repeatedly read storage; dirty pages also need coordinated flushing and recovery protection.",
+          "points": [
+            {
+              "text": "The buffer pool caches pages in memory to reduce disk access."
+            }
+          ],
+          "example": "Reading one employee can bring an entire page into memory, making later access to nearby records cheaper."
+        },
+        {
+          "title": "Row vs column storage",
+          "label": "Definition",
+          "definition": "Row-oriented storage places a record's column values together, which suits retrieving or changing complete records. Column-oriented storage groups values from the same column, often improving compression and large analytical scans that need only a few attributes; hybrid designs combine these approaches.",
+          "example": "A sales report summing one amount column can avoid reading every customer's address in a column-oriented layout."
+        },
+        {
+          "title": "What is EXPLAIN",
+          "label": "Definition",
+          "definition": "EXPLAIN describes the execution strategy selected by the optimizer, such as access paths, join order and estimated row counts. It helps test a performance hypothesis; execution-analyzing variants run the query and provide actual measurements, so estimates should not be mistaken for observed work.",
+          "points": [
+            {
+              "text": "EXPLAIN ANALYZE executes supported queries and reports actual timing/rows."
+            }
+          ],
+          "example": "An estimated one-row lookup that actually reads thousands of rows suggests checking statistics, data skew or the predicate assumptions."
+        },
+        {
+          "title": "SARGable query",
+          "label": "Definition",
+          "definition": "A SARGable predicate is written in a form that can support an effective index search for the available index structure. Applying a function or incompatible conversion to an indexed column can prevent an ordinary key search, although expression indexes and optimizer transformations can change the outcome.",
+          "points": [
+            {
+              "text": "Avoid unnecessary functions on indexed columns."
+            }
+          ],
+          "example": "hire_date >= '2025-01-01' AND hire_date < '2026-01-01' can use a normal date index more directly than extracting a year from every row."
+        },
+        {
+          "title": "N+1 query problem",
+          "label": "Definition",
+          "definition": "The N+1 problem occurs when an application loads a collection in one query and then issues another query for each member to obtain related data. Even individually quick queries can become expensive through repeated network trips and repeated database work, so batching or suitable joins often help.",
+          "points": [
+            {
+              "text": "Batch queries or joins reduce round trips."
+            }
+          ],
+          "example": "Loading 100 orders and then fetching each customer's name separately creates 101 queries instead of a planned batch or joined retrieval."
+        },
+        {
+          "title": "Offset vs keyset pagination",
+          "label": "Definition",
+          "definition": "Offset pagination skips a counted number of ordered rows, while keyset pagination continues after the last seen ordering key. Large offsets can require processing many discarded rows; keyset avoids that skip but needs a stable ordering and does not naturally jump to an arbitrary page number.",
+          "points": [
+            {
+              "text": "WHERE id > 100 ORDER BY id LIMIT 20."
+            }
+          ],
+          "example": "For ascending IDs, use WHERE id > 100 ORDER BY id LIMIT 20; a nonunique sort needs a combined continuation key."
+        },
+        {
+          "title": "How do you pick the column order of a composite index",
+          "label": "Explanation",
+          "definition": "Choose composite-index column order according to how queries restrict and order data, rather than by a universal rule such as putting the most selective column first. Leading equality conditions often establish a useful prefix, followed by a range or ordering need, but the final plan must confirm the choice.",
+          "points": [
+            {
+              "text": "A query filtering only salary usually cannot use the same ordinary leftmost-prefix lookup."
+            },
+            {
+              "text": "Equality conditions followed by range or ordering needs are a useful starting point, then verify the chosen plan."
+            }
+          ],
+          "example": "Filtering one department and a salary range often suits (dept_id, salary); querying salary alone is a different access pattern."
+        },
+        {
+          "title": "Why might the optimizer ignore an index",
+          "label": "Explanation",
+          "definition": "An optimizer can ignore an available index when its estimated total cost exceeds another plan's cost. Large result sets, many base-row fetches, small tables, stale statistics and expressions can all affect the decision, so availability and actual usefulness are different questions.",
+          "points": [
+            {
+              "text": "Small tables, stale statistics, expressions on indexed columns and incompatible comparisons can also affect the plan."
+            },
+            {
+              "text": "An available index is an option for the optimizer, not a command to use it."
+            }
+          ],
+          "example": "If 95 percent of employee rows match, scanning the table may be cheaper than locating and fetching almost every row through an index."
+        },
+        {
+          "title": "How do you measure an optimization",
+          "label": "Explanation",
+          "definition": "Measure an optimization by comparing a defined workload before and after one justified change under comparable conditions. Include realistic data sizes, parameter distributions, concurrency and cache effects, and examine execution plans so a timing improvement has a plausible explanation rather than relying on one lucky run.",
+          "points": [
+            {
+              "text": "Inspect the execution plan, make one justified change, and compare on realistic data."
+            },
+            {
+              "text": "A plan from a tiny sample database teaches access patterns but does not predict production latency."
+            }
+          ],
+          "example": "Record both rows examined and latency when testing an index; a tiny sample database may show a plan change without meaningful timing evidence."
+        },
+        {
+          "title": "How do you write an index-friendly date range",
+          "label": "Explanation",
+          "definition": "An index-friendly date range compares the stored date column directly against lower and upper bounds instead of transforming every row's value. A half-open interval includes the start and excludes the next period's start, which also handles times late on the final day cleanly.",
+          "points": [
+            {
+              "text": "Wrapping the column in a function can prevent an ordinary index search unless a suitable expression index or optimizer transformation applies."
+            }
+          ],
+          "example": "For 2025, filter hire_date >= '2025-01-01' AND hire_date < '2026-01-01' rather than using an end time that might miss fractional seconds."
+        }
+      ]
     },
     {
       "id": 6,
