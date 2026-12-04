@@ -786,8 +786,314 @@ const DATA={
     {
       "id": 4,
       "title": "Transactions and concurrency",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "Try a savepoint without keeping changes",
+          "explanation": "Run the whole block in Playground. The first result shows the temporary raise; the second shows the original salary after partial rollback. COMMIT then closes the transaction. Reset database if you interrupt the experiment.",
+          "sql": "BEGIN TRANSACTION;\nSAVEPOINT before_raise;\nUPDATE Employee SET salary = salary + 1000 WHERE id = 1;\nSELECT id, salary FROM Employee WHERE id = 1;\nROLLBACK TO before_raise;\nRELEASE before_raise;\nSELECT id, salary FROM Employee WHERE id = 1;\nCOMMIT;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "What is a transaction",
+          "label": "Definition",
+          "definition": "A transaction groups related database operations into one logical unit that is either committed or rolled back. The transaction boundary lets an application express which changes must succeed together, while constraints, isolation and correct application logic determine whether the complete operation is valid.",
+          "points": [
+            {
+              "term": "Boundary",
+              "text": "Begin a transaction before the related operations and finish with COMMIT or ROLLBACK."
+            },
+            {
+              "term": "Purpose",
+              "text": "Keep a multi-step operation from leaving the database in a partially completed state."
+            }
+          ],
+          "example": "A bank transfer debits one account and credits another. Both changes belong to the same transaction."
+        },
+        {
+          "title": "What are ACID properties",
+          "label": "Definition",
+          "definition": "ACID names four distinct transaction guarantees: Atomicity, Consistency, Isolation and Durability. Together they describe how a database handles partial failures, valid states, concurrent operations and persistence; they do not replace correct business logic or mean that every isolation level behaves like serial execution.",
+          "points": [
+            {
+              "term": "Atomicity",
+              "text": "All or nothing: every operation in the transaction succeeds as one unit, or its uncommitted changes are undone. A partial transaction must not become the final committed result.",
+              "example": "If a transfer debits account A but cannot credit account B, rolling back restores A so the money is not lost."
+            },
+            {
+              "term": "Consistency",
+              "text": "A valid state to another valid state: a transaction must preserve declared constraints and correctly implemented business rules. The database enforces its constraints; application logic must implement rules that are not declared.",
+              "example": "A correctly implemented transfer preserves the combined balance of the two accounts. A CHECK constraint can separately reject a negative balance."
+            },
+            {
+              "term": "Isolation",
+              "text": "Controlled separation of concurrent work: transactions interact according to the selected isolation level. Serializable isolation provides an outcome equivalent to some serial order; weaker levels allow some anomalies.",
+              "example": "Two customers trying to buy the last item require an appropriate atomic update or locking strategy so both do not successfully claim it."
+            },
+            {
+              "term": "Durability",
+              "text": "Committed means persistent: once a commit is acknowledged, its changes are expected to survive a crash under the database's configured durability guarantees, typically through persistent logging.",
+              "example": "After a transfer commits, restarting the database should preserve the new balances rather than return to the old ones."
+            }
+          ],
+          "note": "Atomicity concerns partial work, consistency concerns valid rules, isolation concerns concurrent work, and durability concerns committed work. They solve different problems."
+        },
+        {
+          "title": "COMMIT vs ROLLBACK vs SAVEPOINT",
+          "label": "Definition",
+          "definition": "Transaction-control statements define which changes belong together and when those changes become final. COMMIT retains a transaction, ROLLBACK undoes uncommitted work, and SAVEPOINT supports partial rollback within the current transaction; none is a general undo operation for already committed external actions.",
+          "points": [
+            {
+              "term": "COMMIT",
+              "text": "Completes the transaction and retains its changes."
+            },
+            {
+              "term": "ROLLBACK",
+              "text": "Cancels the transaction and undoes its uncommitted transactional changes."
+            },
+            {
+              "term": "SAVEPOINT",
+              "text": "Marks an intermediate point so a later rollback can undo only the work after that point."
+            },
+            {
+              "term": "Autocommit",
+              "text": "When enabled, a statement outside an explicit transaction normally forms its own transaction."
+            }
+          ],
+          "note": "A rollback cannot undo an already committed transaction or an external side effect such as a sent email."
+        },
+        {
+          "title": "Transaction states",
+          "label": "Definition",
+          "definition": "Transaction states describe the lifecycle of a unit of work, from executing statements to completing commit or being rolled back after failure. Distinguishing partially committed from committed matters because finishing the last statement does not itself mean that commit processing has completed.",
+          "points": [
+            {
+              "term": "Active",
+              "text": "The transaction is executing its operations."
+            },
+            {
+              "term": "Partially committed",
+              "text": "Its final operation has completed, but commit processing is not yet complete."
+            },
+            {
+              "term": "Committed",
+              "text": "Commit has completed successfully."
+            },
+            {
+              "term": "Failed",
+              "text": "The transaction cannot continue because of an error or conflict."
+            },
+            {
+              "term": "Aborted",
+              "text": "Its changes have been rolled back; it may be restarted or terminated."
+            }
+          ]
+        },
+        {
+          "title": "Serial vs concurrent schedules",
+          "label": "Definition",
+          "definition": "A serial schedule completes one transaction before starting another; a concurrent schedule interleaves their operations. Concurrency improves resource use and throughput, but a correct interleaving must satisfy the required isolation guarantees; serializability means its effect matches some permitted serial order.",
+          "points": [
+            {
+              "text": "Concurrent interleaves operations."
+            },
+            {
+              "text": "Serializable schedules produce an outcome equivalent to some serial schedule."
+            }
+          ],
+          "example": "Reading one account while another transaction updates it is interleaving, even when only one statement runs at a time on the processor."
+        },
+        {
+          "title": "Conflict vs view serializability",
+          "label": "Definition",
+          "definition": "Conflict serializability checks whether a schedule can be transformed into a serial one by swapping nonconflicting operations. View serializability instead preserves which writes each read observes and the final writers; it permits more schedules, including some involving blind writes that fail the conflict test.",
+          "points": [
+            {
+              "text": "View serializability preserves reads-from and final writes and is more general."
+            }
+          ],
+          "example": "For conflict serializability, create an edge for each cross-transaction conflict ordered in the schedule; a cycle means the schedule is not conflict-serializable."
+        },
+        {
+          "title": "Dirty read",
+          "label": "Definition",
+          "definition": "A dirty read occurs when one transaction observes changes made by another transaction before those changes commit. If the writer later rolls back, the reader has acted on a value that never became part of the committed database state.",
+          "example": "Transaction A changes a balance from 100 to 50; B reads 50; A rolls back, so B used an uncommitted value."
+        },
+        {
+          "title": "Non-repeatable read",
+          "label": "Definition",
+          "definition": "A non-repeatable read occurs when a transaction reads the same row twice and sees a different committed value, or finds the row deleted, because another transaction committed a change between the reads. It concerns the stability of an already-read record within one transaction.",
+          "example": "A report reads salary 50000, another transaction raises it and commits, and the report later reads 55000 for the same employee."
+        },
+        {
+          "title": "Phantom read",
+          "label": "Definition",
+          "definition": "A phantom read occurs when repeating a query within a transaction returns a different set of matching rows because another transaction committed qualifying changes. It concerns a predicate-defined set, rather than only a changed value in a particular previously read row.",
+          "example": "A transaction counts salaries above 70000; a concurrent committed insert creates a new matching employee, changing the repeated count."
+        },
+        {
+          "title": "Lost update",
+          "label": "Definition",
+          "definition": "A lost update occurs when concurrent operations derive changes from an old value and a later write replaces an earlier change rather than incorporating it. It commonly arises from a read-modify-write sequence without an appropriate atomic expression, lock or version check.",
+          "example": "Two sessions read stock 10 and each writes 9 after selling an item; the correct final stock should be 8."
+        },
+        {
+          "title": "Isolation levels",
+          "label": "Definition",
+          "definition": "An isolation level specifies the guarantees governing what concurrent transactions can observe and how conflicting operations are handled. Stronger levels prevent more anomalies but can introduce blocking or retries; exact snapshot, locking and phantom behavior depends on the database implementation.",
+          "points": [
+            {
+              "term": "Read Uncommitted",
+              "text": "May allow dirty reads: seeing another transaction's changes before they commit."
+            },
+            {
+              "term": "Read Committed",
+              "text": "Prevents dirty reads, but repeated queries can observe newly committed changes."
+            },
+            {
+              "term": "Repeatable Read",
+              "text": "Prevents non-repeatable row reads; phantom behavior and locking depend on the database implementation."
+            },
+            {
+              "term": "Serializable",
+              "text": "Provides an outcome equivalent to a serial execution and prevents the standard dirty, non-repeatable and phantom read anomalies."
+            }
+          ],
+          "note": "MVCC snapshots and locking reads can behave differently. Specify the database and isolation level when explaining concurrency."
+        },
+        {
+          "title": "Shared vs exclusive locks",
+          "label": "Definition",
+          "definition": "A shared lock permits compatible readers of a resource, while an exclusive lock reserves it against conflicting operations that require locks. Lock compatibility is separate from snapshot visibility: an MVCC reader may read an earlier committed version even while a writer holds an exclusive lock.",
+          "points": [
+            {
+              "text": "MVCC snapshot reads may still proceed."
+            }
+          ],
+          "example": "Two locking readers may share a row lock, but an updating transaction generally needs stronger access that conflicts with another updater."
+        },
+        {
+          "title": "Deadlock",
+          "label": "Definition",
+          "definition": "A deadlock is a cyclic dependency in which each transaction waits for a resource held by another transaction in the cycle. None can make progress without intervention, so the database commonly aborts a victim and the application must handle a possible retry.",
+          "points": [
+            {
+              "term": "Example",
+              "text": "Transaction A holds row 1 and waits for row 2; transaction B holds row 2 and waits for row 1."
+            },
+            {
+              "term": "Resolution",
+              "text": "The database typically aborts a victim transaction so the other can proceed; the application may need to retry."
+            },
+            {
+              "term": "Prevention",
+              "text": "Acquire resources in a consistent order, keep transactions short and use bounded retries for transient conflicts."
+            }
+          ]
+        },
+        {
+          "title": "Optimistic vs pessimistic locking",
+          "label": "Definition",
+          "definition": "Optimistic and pessimistic locking are strategies for coordinating competing updates. Optimistic control detects conflicts using a condition such as a version during the write, while pessimistic control reserves the required resource earlier; the right choice depends on contention and the cost of retrying work.",
+          "points": [
+            {
+              "term": "Optimistic locking",
+              "text": "Allow work to proceed, then check a version or other condition during the update. Retry or resolve the conflict if the expected version no longer matches."
+            },
+            {
+              "term": "Pessimistic locking",
+              "text": "Acquire a lock before making changes so conflicting work waits or fails. SELECT FOR UPDATE is a common supporting-database example; SQLite does not implement this syntax."
+            }
+          ]
+        },
+        {
+          "title": "Two-phase locking (2PL)",
+          "label": "Definition",
+          "definition": "Two-phase locking is a concurrency protocol with a growing phase, when locks may be acquired, followed by a shrinking phase, when locks are released and no new locks may be acquired. It ensures conflict serializability under its assumptions, but does not by itself prevent deadlocks.",
+          "points": [
+            {
+              "text": "Strict 2PL holds exclusive locks until transaction end."
+            }
+          ],
+          "example": "Strict 2PL holds exclusive locks until transaction completion, preventing others from consuming uncommitted written data."
+        },
+        {
+          "title": "MVCC vs timestamp ordering",
+          "label": "Definition",
+          "definition": "MVCC maintains multiple versions of records so readers can observe a consistent snapshot without always blocking writers. Timestamp ordering is a conflict-control approach that orders relevant operations according to transaction timestamps; versioning and ordering are related techniques, rather than identical guarantees.",
+          "points": [
+            {
+              "text": "Timestamp ordering orders conflicting operations using transaction timestamps."
+            }
+          ],
+          "example": "A snapshot reader can continue seeing a previously committed salary while another transaction prepares a new salary version."
+        },
+        {
+          "title": "Transaction example",
+          "label": "Definition",
+          "definition": "A transfer transaction must treat the debit and credit as one operation and commit only after validating the required business rules. The shown MySQL statements illustrate the boundary, but a complete application must check account existence, available funds, affected rows and failures before deciding to commit.",
+          "sql": "START TRANSACTION;\nUPDATE Accounts SET balance = balance - 100 WHERE id = 1;\nUPDATE Accounts SET balance = balance + 100 WHERE id = 2;\nCOMMIT; -- or ROLLBACK on failure\n",
+          "example": "If the debit succeeds but the destination account does not exist, roll back instead of leaving only the debit committed."
+        },
+        {
+          "title": "How can a lost update happen",
+          "label": "Explanation",
+          "definition": "The stock example loses an update because both sessions calculate a replacement value from the same old reading. An atomic conditional decrement lets the database perform the change against the current row and report whether stock was available, avoiding that specific stale read-then-write pattern.",
+          "points": [
+            {
+              "text": "One sale disappears from the stored count."
+            },
+            {
+              "text": "An atomic UPDATE stock = stock - 1 WHERE stock > 0 avoids this read-then-overwrite pattern; check the affected-row count to determine whether a unit was available."
+            }
+          ],
+          "example": "UPDATE Inventory SET stock = stock - 1 WHERE id = 1 AND stock > 0 must be followed by an affected-row check."
+        },
+        {
+          "title": "What does optimistic locking look like",
+          "label": "Definition",
+          "definition": "Optimistic locking makes an update conditional on the row still having the version originally read. Incrementing the version in the same successful update allows competing writers to detect a stale assumption; a zero-row result requires re-reading or conflict handling rather than blindly overwriting.",
+          "points": [
+            {
+              "text": "If zero rows change, another writer may have modified it or the row may be gone."
+            },
+            {
+              "text": "Re-read and resolve the conflict instead of silently overwriting newer data."
+            }
+          ],
+          "example": "UPDATE Document SET body = ?, version = version + 1 WHERE id = ? AND version = ? succeeds only for the expected version."
+        },
+        {
+          "title": "How should an application handle a transaction failure",
+          "label": "Explanation",
+          "definition": "Handling a transaction failure means returning the database to a known state and deciding whether the entire logical operation can be attempted again. Roll back transactional changes, distinguish retryable conflicts from permanent errors, and avoid duplicating external effects when replaying work.",
+          "points": [
+            {
+              "text": "Keep transactions short and acquire shared resources in a consistent order."
+            },
+            {
+              "text": "Sending an email or charging an external service cannot be undone by a database ROLLBACK; coordinate those actions separately."
+            }
+          ],
+          "example": "Retrying a deadlocked order transaction must not charge the customer's card a second time if that charge already succeeded outside the database."
+        },
+        {
+          "title": "Which transaction statements work in this playground",
+          "label": "Explanation",
+          "definition": "The browser uses SQLite transaction syntax and a single in-memory connection, so it can demonstrate transaction boundaries and rollback but not the full behavior of several independent server sessions. Features such as MySQL's SELECT FOR UPDATE require a different engine and suitable concurrency setup.",
+          "points": [
+            {
+              "text": "Use the playground to learn commit, rollback and savepoints."
+            },
+            {
+              "text": "A single browser connection cannot demonstrate genuine conflicts between independent database sessions."
+            }
+          ],
+          "example": "Use BEGIN TRANSACTION, SAVEPOINT, ROLLBACK TO and COMMIT for a SQLite playground experiment."
+        }
+      ]
     },
     {
       "id": 5,
