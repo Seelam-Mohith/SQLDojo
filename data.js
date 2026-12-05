@@ -2230,8 +2230,320 @@ const DATA={
     {
       "id": 9,
       "title": "Windows, CTEs, views and stored programs",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "Rank before filtering",
+          "explanation": "The CTE computes salary levels within each department. Filtering outside it keeps the top two distinct levels, including everyone tied at those levels. Missing salaries are excluded explicitly.",
+          "sql": "WITH ranked AS (\n  SELECT id, name, dept_id, salary,\n    DENSE_RANK() OVER (\n      PARTITION BY dept_id ORDER BY salary DESC\n    ) AS salary_rank\n  FROM Employee\n  WHERE salary IS NOT NULL\n)\nSELECT * FROM ranked\nWHERE salary_rank <= 2\nORDER BY dept_id, salary_rank, id;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "Window function vs GROUP BY",
+          "label": "Definition",
+          "definition": "A window function calculates across a related set of rows while retaining each individual row in the result. GROUP BY instead combines rows into one result per group; the distinction lets window calculations attach comparisons, rankings or totals without losing the underlying detail.",
+          "points": [
+            {
+              "text": "GROUP BY collapses rows into groups."
+            }
+          ],
+          "example": "Show every employee with both their salary and AVG(salary) OVER (PARTITION BY dept_id), rather than reducing each department to one average row."
+        },
+        {
+          "title": "OVER and PARTITION BY",
+          "label": "Definition",
+          "definition": "OVER specifies the window context of a calculation, PARTITION BY divides input rows into independent groups, and ORDER BY inside OVER defines their calculation sequence or peers. A frame can further restrict which rows an aggregate window sees for each current row.",
+          "example": "SUM(amount) OVER (PARTITION BY customer_id ORDER BY order_date, id ROWS UNBOUNDED PRECEDING) computes a customer running total."
+        },
+        {
+          "title": "ROW_NUMBER vs RANK vs DENSE_RANK",
+          "label": "Definition",
+          "definition": "Ranking functions assign positions within an ordered partition, with different definitions of ties. ROW_NUMBER counts individual rows, RANK leaves gaps after tied positions, and DENSE_RANK counts distinct ordering levels; the choice determines whether a top-N result contains a fixed number of rows or tied levels.",
+          "points": [
+            {
+              "term": "ROW_NUMBER",
+              "text": "Assigns a different sequential number to each row. Add a unique tie-breaker for deterministic ordering.",
+              "example": "Scores 100, 100, 90 receive row numbers 1, 2, 3."
+            },
+            {
+              "term": "RANK",
+              "text": "Gives equal ordering values the same rank, then leaves a gap after ties.",
+              "example": "Scores 100, 100, 90 receive ranks 1, 1, 3."
+            },
+            {
+              "term": "DENSE_RANK",
+              "text": "Gives ties the same rank without leaving gaps.",
+              "example": "Scores 100, 100, 90 receive ranks 1, 1, 2."
+            }
+          ],
+          "note": "Adding a unique ID to the window ORDER BY for RANK or DENSE_RANK breaks salary ties. Use it for ROW_NUMBER when you want a fixed number of individual rows."
+        },
+        {
+          "title": "LEAD and LAG",
+          "label": "Definition",
+          "definition": "LAG and LEAD return a value from an earlier or later row within an ordered partition without collapsing the detail rows. Their meaning depends on the partition, ordering and offset; they describe adjacent rows in that order rather than necessarily adjacent calendar dates.",
+          "points": [
+            {
+              "term": "LAG",
+              "text": "Reads a value from a previous row; the default offset is one."
+            },
+            {
+              "term": "LEAD",
+              "text": "Reads a value from a following row; the default offset is one."
+            },
+            {
+              "term": "Ordering",
+              "text": "Choose the partition and a deterministic ordering key. Missing adjacent rows return NULL unless a default is supplied."
+            }
+          ]
+        },
+        {
+          "title": "FIRST_VALUE, LAST_VALUE and NTILE",
+          "label": "Definition",
+          "definition": "FIRST_VALUE and LAST_VALUE return values from the first and last rows of the current window frame, while NTILE divides an ordered partition into approximately equal-sized buckets. Frame boundaries are crucial because the default frame may end at the current row or peer group rather than the partition's final row.",
+          "points": [
+            {
+              "text": "LAST_VALUE often needs an explicit full-partition frame."
+            }
+          ],
+          "example": "LAST_VALUE across the full partition may need ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING."
+        },
+        {
+          "title": "ROWS vs RANGE",
+          "label": "Definition",
+          "definition": "ROWS defines a window frame using physical row offsets in the window order, whereas RANGE uses ordering values and their peers. Equal ordering values can therefore contribute together under RANGE, while an explicitly ordered ROWS frame can advance one row at a time.",
+          "points": [
+            {
+              "text": "Explicit ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW gives a row-by-row running total."
+            }
+          ],
+          "example": "For two sales on the same date, a date-based peer frame may give both the same cumulative total; ROWS with date and ID advances deterministically."
+        },
+        {
+          "title": "What is a CTE",
+          "label": "Definition",
+          "definition": "A Common Table Expression (CTE) is a named query expression introduced with WITH and available to the statement that follows it. It helps break a complex query into understandable stages, but does not inherently create persistent data, a reusable session table or a guaranteed materialized cache.",
+          "points": [
+            {
+              "text": "It improves readability; it is not necessarily materialized."
+            }
+          ],
+          "example": "Name a salary-ranking stage in WITH ranked AS (...) and then filter its computed ranks in the outer SELECT."
+        },
+        {
+          "title": "Recursive CTE",
+          "label": "Definition",
+          "definition": "A recursive CTE combines a starting result called the anchor with a recursive query that consumes earlier results to produce another level. It models repeated expansion such as hierarchy traversal, and must eventually produce no new work or meet an explicit stopping rule.",
+          "points": [
+            {
+              "text": "Useful for hierarchies."
+            }
+          ],
+          "example": "Start with a manager and repeatedly find employees whose manager_id matches the IDs found at the previous level."
+        },
+        {
+          "title": "CTE vs subquery vs temporary table",
+          "label": "Definition",
+          "definition": "CTEs, subqueries and temporary tables all organize intermediate work, but differ in naming, lifetime and physical storage. A CTE names an expression within one statement, a subquery nests it inline, and a temporary table stores intermediate rows with a longer engine-defined scope and optional indexes.",
+          "points": [
+            {
+              "term": "CTE",
+              "text": "A named expression defined with WITH and scoped to one statement. It is not necessarily materialized."
+            },
+            {
+              "term": "Subquery",
+              "text": "A query nested inside another query; can return a scalar, a row set or a derived table."
+            },
+            {
+              "term": "Temporary table",
+              "text": "An explicitly created intermediate table with engine-dependent temporary scope, often the current session. It can be indexed and reused across statements."
+            }
+          ]
+        },
+        {
+          "title": "View vs table",
+          "label": "Definition",
+          "definition": "A table stores rows as database data, whereas an ordinary view stores a query definition that presents rows derived from underlying objects. The view is generally evaluated when queried, so its displayed data can change with the base tables without refreshing a stored result set.",
+          "points": [
+            {
+              "text": "Simple views may be updatable; aggregate views generally are not."
+            }
+          ],
+          "example": "A view selecting employees in department 1 shows newly committed qualifying employees when queried under the applicable isolation rules."
+        },
+        {
+          "title": "Materialized view",
+          "label": "Definition",
+          "definition": "A materialized view stores the result of a query physically so later reads can reuse precomputed data. Because base tables can change afterward, the system needs a refresh or maintenance strategy, creating a tradeoff between read speed, update cost and result freshness.",
+          "points": [
+            {
+              "text": "MySQL has no native materialized view; use a maintained summary table."
+            }
+          ],
+          "example": "A stored monthly-sales summary can answer reports quickly but may lag behind new orders until refreshed."
+        },
+        {
+          "title": "Stored procedure vs function",
+          "label": "Definition",
+          "definition": "A stored procedure is a database program called to perform an operation, while a stored function returns a value usable in an expression under its engine's restrictions. Their side effects, transaction capabilities and result shapes differ across databases, so they are not interchangeable syntax for the same object.",
+          "points": [
+            {
+              "text": "A stored function returns a value and can be used in expressions, subject to restrictions."
+            }
+          ],
+          "example": "A procedure might process an order through CALL; a function might calculate a value used in a SELECT expression."
+        },
+        {
+          "title": "Trigger",
+          "label": "Definition",
+          "definition": "A trigger is a database-defined action that runs automatically when a specified data-change event occurs. It can enforce certain rules or record audit data, but its hidden execution and interaction with other writes can complicate reasoning; timing and row-versus-statement behavior depend on the engine.",
+          "points": [
+            {
+              "text": "BEFORE can validate/modify incoming values; AFTER can audit completed row changes."
+            },
+            {
+              "text": "MySQL triggers are row-level."
+            }
+          ],
+          "example": "An AFTER UPDATE trigger can record an employee's old and new salary in an audit table within the transaction."
+        },
+        {
+          "title": "Cursor vs set-based operations",
+          "label": "Definition",
+          "definition": "A cursor exposes query results for procedural row-by-row processing, while set-based SQL describes an operation over all qualifying rows together. Set operations often let the optimizer choose efficient execution, whereas cursors can be useful for genuinely sequential requirements but introduce per-row control and overhead.",
+          "example": "Updating all eligible salaries in one UPDATE is usually clearer than opening a cursor and issuing one UPDATE per employee."
+        },
+        {
+          "title": "Dynamic SQL and exception handling",
+          "label": "Definition",
+          "definition": "Dynamic SQL constructs statement structure at runtime, while exception handling defines how procedural code responds to execution conditions or failures. Bound values and allowed identifiers protect dynamic construction; error handlers must also preserve transaction correctness instead of swallowing a failure and committing partial work.",
+          "points": [
+            {
+              "text": "MySQL DECLARE HANDLER handles stored-program conditions."
+            }
+          ],
+          "example": "A MySQL DECLARE HANDLER can react to an SQL condition, but the surrounding procedure must still choose rollback, propagation or recovery deliberately."
+        },
+        {
+          "title": "UPSERT and MERGE",
+          "label": "Definition",
+          "definition": "UPSERT combines insertion with an engine-specific action when a uniqueness conflict occurs, while MERGE matches a source with a target for conditional changes. They address related synchronization needs but differ in syntax, matching rules and supported operations; a prior SELECT followed by INSERT can introduce races.",
+          "points": [
+            {
+              "text": "MySQL uses INSERT ..."
+            },
+            {
+              "text": "ON DUPLICATE KEY UPDATE."
+            },
+            {
+              "text": "MERGE is a standard-style conditional insert/update/delete statement not natively supported by MySQL."
+            }
+          ],
+          "example": "MySQL uses ON DUPLICATE KEY UPDATE; SQLite uses an ON CONFLICT clause for its corresponding insert-or-update form."
+        },
+        {
+          "title": "Pivot, unpivot and string aggregation",
+          "label": "Definition",
+          "definition": "Pivoting converts category values into result columns, unpivoting turns separate columns into category rows, and string aggregation combines several row values into one string. These change the result shape in different ways and require deliberate grouping, duplicate and ordering rules.",
+          "points": [
+            {
+              "text": "GROUP_CONCAT combines strings in MySQL."
+            }
+          ],
+          "example": "SUM(CASE WHEN status = 'Paid' THEN amount ELSE 0 END) creates a paid-amount pivot column per customer."
+        },
+        {
+          "title": "JSON and hierarchical queries",
+          "label": "Definition",
+          "definition": "JSON queries access structured fields stored within document values, hierarchy queries traverse parent-child relationships, and gaps-and-islands queries identify breaks or consecutive runs in ordered data. These are different patterns, so choose JSON operators, recursion or windows according to the actual relationship and output needed.",
+          "points": [
+            {
+              "text": "Gaps and islands identify missing or consecutive runs using window functions."
+            }
+          ],
+          "example": "A recursive CTE lists descendants, while a window comparison can detect missing dates between consecutive activity rows."
+        },
+        {
+          "title": "Logical SQL execution order",
+          "label": "Definition",
+          "definition": "Logical SQL processing order explains which rows and expressions are available at each conceptual stage of a query. It helps explain alias and window-filter restrictions, while the physical optimizer may reorder equivalent work to execute the same semantics more efficiently.",
+          "steps": [
+            "FROM / JOIN / ON: construct and match the input rows.",
+            "WHERE: filter individual rows before aggregation.",
+            "GROUP BY: form groups for aggregate calculations.",
+            "HAVING: filter the grouped results.",
+            "Window calculations: compute values across the remaining related rows.",
+            "SELECT: produce the requested result expressions.",
+            "DISTINCT: remove duplicate result rows when requested.",
+            "ORDER BY: sort the result.",
+            "LIMIT / OFFSET: return the requested slice."
+          ],
+          "note": "Filter a computed window rank in an outer query or CTE result because WHERE at the same level runs before the window calculation."
+        },
+        {
+          "title": "Prepared statement vs parameterized query",
+          "label": "Definition",
+          "definition": "A parameterized query separates values from SQL structure; a prepared statement is a statement prepared for execution with values bound through the database API or SQL interface. Preparation may support reuse, but security comes from preserving the structure-value separation rather than merely calling something prepared.",
+          "example": "Bind a user ID through the driver instead of concatenating it into a string, even when the statement is used only once."
+        },
+        {
+          "title": "How do you return the top two salary levels per department",
+          "label": "Explanation",
+          "definition": "To return the top two distinct salary levels per department, compute DENSE_RANK over each department ordered by salary and filter that rank in an outer query. Equal salaries share a level, so the result may contain more than two employees; use ROW_NUMBER for a fixed row count instead.",
+          "points": [
+            {
+              "text": "Ties share a rank, so a department can return more than two employees."
+            },
+            {
+              "text": "Use ROW_NUMBER with a unique tie-breaker instead when the requirement is at most two employees."
+            }
+          ],
+          "example": "Salaries 90000, 90000 and 80000 all qualify for the top two salary levels."
+        },
+        {
+          "title": "Why does a window's ORDER BY not sort the final output",
+          "label": "Explanation",
+          "definition": "The ORDER BY inside OVER controls a window calculation's sequence, not the final result presentation. A query needs an outer ORDER BY when the displayed row order matters, even if its window function internally requires rows to be considered in a particular sequence.",
+          "points": [
+            {
+              "text": "The result still needs an outer ORDER BY for presentation."
+            },
+            {
+              "text": "For a running total, specify ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW and a stable ordering key."
+            }
+          ],
+          "example": "LAG(salary) OVER (ORDER BY hire_date, id) defines the previous employee by hire order; an outer ORDER BY name can still display names alphabetically."
+        },
+        {
+          "title": "How do you make a recursive query terminate",
+          "label": "Explanation",
+          "definition": "A recursive query must have a termination condition that eventually prevents another expansion. Valid tree data naturally reaches leaves, but cyclic or unexpectedly connected data can revisit nodes indefinitely, so traversal may need visited-node checks, duplicate control or an explicit depth limit.",
+          "points": [
+            {
+              "text": "Cyclic data can keep recursion going, so use cycle detection or an explicit depth bound where needed."
+            },
+            {
+              "text": "A depth limit is a safeguard; it may also truncate a legitimate deep hierarchy."
+            }
+          ],
+          "example": "If employee A reports to B and B reports to A, naive recursive traversal can keep finding the same two employees."
+        },
+        {
+          "title": "Which advanced features can you try here",
+          "label": "Explanation",
+          "definition": "SQLite supports many advanced query features, including CTEs, windows and views, and also has its own trigger syntax. It does not provide MySQL's stored-procedure environment or CALL, so the playground can demonstrate query concepts but cannot execute every administrative or procedural example in the theory.",
+          "points": [
+            {
+              "text": "An ordinary view normally reads current underlying data when queried."
+            },
+            {
+              "text": "A CTE makes a statement clearer but does not inherently cache results or guarantee a faster plan."
+            }
+          ],
+          "example": "Try a ranked CTE in the browser; use a MySQL environment for MySQL procedure and handler exercises."
+        }
+      ]
     },
     {
       "id": 10,
