@@ -1961,8 +1961,271 @@ const DATA={
     {
       "id": 8,
       "title": "Aggregation, joins and subqueries",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "Count employees including empty departments",
+          "explanation": "COUNT(e.id) returns zero for a department with no matching employee. COUNT(*) would count its NULL-extended join row as one.",
+          "sql": "SELECT d.id, d.name, COUNT(e.id) AS employee_count\nFROM Department AS d\nLEFT JOIN Employee AS e ON e.dept_id = d.id\nGROUP BY d.id, d.name\nORDER BY d.id;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "Aggregate functions",
+          "label": "Definition",
+          "definition": "Aggregate functions summarize a set of input values into one result, either over the whole input or separately within each group. COUNT, SUM, AVG, MIN and MAX answer different questions, and their handling of NULL and empty input affects the meaning of a report.",
+          "points": [
+            {
+              "term": "COUNT(*)",
+              "text": "Counts every input row, including rows containing NULL values."
+            },
+            {
+              "term": "COUNT(column)",
+              "text": "Counts rows where the selected expression is not NULL."
+            },
+            {
+              "term": "COUNT(DISTINCT column)",
+              "text": "Counts different non-NULL values of the expression."
+            },
+            {
+              "term": "SUM and AVG",
+              "text": "Calculate a total and average over non-NULL values."
+            },
+            {
+              "term": "MIN and MAX",
+              "text": "Return the smallest and largest non-NULL values."
+            }
+          ],
+          "note": "An empty input returns 0 for COUNT; SUM, AVG, MIN and MAX return NULL. Use COALESCE only when substituting a value matches the report meaning."
+        },
+        {
+          "title": "GROUP BY vs ORDER BY",
+          "label": "Definition",
+          "definition": "GROUP BY forms groups of rows that share selected grouping values so aggregate expressions can summarize each group. ORDER BY arranges the resulting rows for presentation; grouping does not guarantee output order, and sorting does not reduce multiple rows into one summary.",
+          "points": [
+            {
+              "text": "GROUP BY does not guarantee sorting."
+            }
+          ],
+          "example": "GROUP BY dept_id produces department totals; ORDER BY total_salary DESC displays those totals from highest to lowest."
+        },
+        {
+          "title": "WHERE vs HAVING",
+          "label": "Definition",
+          "definition": "WHERE filters individual input rows before grouping, while HAVING filters groups based on aggregate results or grouping values. Placing a condition in the wrong stage can change which rows contribute to a total, so decide whether the rule describes qualifying records or qualifying summaries.",
+          "example": "WHERE salary > 0 selects employee rows; HAVING AVG(salary) > 60000 selects departments after their averages are calculated."
+        },
+        {
+          "title": "Conditional aggregation",
+          "label": "Definition",
+          "definition": "Conditional aggregation applies a condition inside an aggregate so several related measures can be computed in one grouped query. CASE chooses the value contributed by each row, while SUM, COUNT or another aggregate combines those contributions; ELSE and NULL handling determine what is counted.",
+          "example": "SUM(CASE WHEN status = 'Paid' THEN amount ELSE 0 END) totals only paid amounts within each customer group."
+        },
+        {
+          "title": "ROLLUP vs CUBE",
+          "label": "Definition",
+          "definition": "ROLLUP and CUBE add subtotal grouping sets to a grouped report, but generate different combinations. ROLLUP follows a hierarchy of grouping columns, while CUBE considers every combination; supporting syntax varies, and MySQL offers WITH ROLLUP rather than native CUBE.",
+          "points": [
+            {
+              "text": "CUBE generates all grouping combinations; MySQL supports WITH ROLLUP but not native CUBE."
+            }
+          ],
+          "example": "With region and product, ROLLUP can generate region-product totals, region subtotals and a grand total."
+        },
+        {
+          "title": "INNER vs LEFT vs RIGHT vs FULL JOIN",
+          "label": "Definition",
+          "definition": "A join matches rows from two inputs according to a condition, potentially producing several output rows for each input row. INNER keeps matches, while outer joins also retain specified unmatched sides using NULL-extended columns; choose the join based on which entities must appear in the report.",
+          "points": [
+            {
+              "term": "INNER JOIN",
+              "text": "Returns matching row combinations only."
+            },
+            {
+              "term": "LEFT JOIN",
+              "text": "Keeps every left row, using NULLs for right-side columns when no match exists."
+            },
+            {
+              "term": "RIGHT JOIN",
+              "text": "Keeps every right row, using NULLs for missing left-side values."
+            },
+            {
+              "term": "FULL OUTER JOIN",
+              "text": "Keeps matched rows and unmatched rows from both sides."
+            }
+          ],
+          "note": "MySQL has no native FULL OUTER JOIN. One emulation combines a LEFT JOIN with unmatched right rows using UNION ALL. A one-to-many match can produce several rows per parent."
+        },
+        {
+          "title": "CROSS vs SELF JOIN",
+          "label": "Definition",
+          "definition": "CROSS JOIN returns every combination of two inputs, whereas a self join uses the same table in two roles through separate aliases. A self join is not a separate matching algorithm: it can use an inner or outer join condition to express relationships within one table.",
+          "example": "Employee e LEFT JOIN Employee m ON m.id = e.manager_id pairs employees with their managers while retaining employees without one."
+        },
+        {
+          "title": "Equi vs non-equi vs natural join",
+          "label": "Definition",
+          "definition": "An equi join uses equality between matching expressions, while a non-equi join uses a different condition such as a range or inequality. NATURAL JOIN instead infers equality columns from shared names, making its meaning sensitive to schema changes that may be unrelated to the intended relationship.",
+          "example": "Joining salary BETWEEN band_min AND band_max is a non-equi range join; joining department IDs is an equi join."
+        },
+        {
+          "title": "Semi vs anti join",
+          "label": "Definition",
+          "definition": "A semi join selects left rows that have at least one matching right row, while an anti join selects left rows with no match. EXISTS and NOT EXISTS commonly express these ideas without multiplying a left row once for every matching child.",
+          "example": "Select customers WHERE EXISTS a matching order to return each qualifying customer once, even when the customer has many orders."
+        },
+        {
+          "title": "ON vs WHERE",
+          "label": "Definition",
+          "definition": "ON determines which input rows match within a join; WHERE then filters rows produced by that join. The distinction is particularly important for outer joins, because a WHERE condition on a missing right-side value can remove rows that the LEFT JOIN was intended to retain.",
+          "points": [
+            {
+              "text": "Filtering a right-side column in WHERE after LEFT JOIN can remove unmatched rows."
+            }
+          ],
+          "example": "Filtering paid orders in ON retains customers without paid orders; WHERE o.status = 'Paid' removes their NULL-extended rows."
+        },
+        {
+          "title": "Why do joins create duplicates",
+          "label": "Explanation",
+          "definition": "Joins produce one row for every qualifying combination, so apparent duplicates often represent real one-to-many or many-to-many matches rather than a malfunction. Define the intended output grain and inspect the relationship before removing rows, because DISTINCT cannot repair a wrongly multiplied aggregate.",
+          "points": [
+            {
+              "text": "Verify join keys and aggregate at the intended grain rather than hiding errors with DISTINCT."
+            }
+          ],
+          "example": "One order joined to three order items produces three rows, each repeating the order-level amount."
+        },
+        {
+          "title": "What is a subquery",
+          "label": "Definition",
+          "definition": "A subquery is a SELECT expression nested inside another SQL statement to supply a value, a set or an intermediate relation. Its allowed result shape depends on where it appears: a scalar context expects one column and at most one row, while EXISTS tests only whether a row exists.",
+          "points": [
+            {
+              "text": "Scalar returns at most one row and one column; multi-row returns multiple rows; derived tables appear in FROM."
+            }
+          ],
+          "example": "salary > (SELECT AVG(salary) FROM Employee) compares each salary with one scalar aggregate result."
+        },
+        {
+          "title": "Correlated vs non-correlated subquery",
+          "label": "Definition",
+          "definition": "A correlated subquery refers to values from its enclosing query, so its logical meaning depends on the current outer row. A non-correlated subquery is independent of that row; the optimizer may transform either form, so correlation alone does not determine the physical execution count or performance.",
+          "points": [
+            {
+              "text": "Optimizers may rewrite either into joins."
+            }
+          ],
+          "example": "Compare an employee's salary with AVG(salary) filtered to that employee's dept_id to express a per-department comparison."
+        },
+        {
+          "title": "EXISTS vs IN",
+          "label": "Definition",
+          "definition": "EXISTS asks whether a subquery produces at least one row, while IN compares a value with the members of a supplied set. They can express similar membership questions but differ in shape and NULL behavior; performance depends on the engine, indexes and generated plan.",
+          "points": [
+            {
+              "text": "Performance depends on optimizer and indexes."
+            },
+            {
+              "text": "NOT IN can return UNKNOWN if the subquery contains NULL; NOT EXISTS is often safer."
+            }
+          ],
+          "example": "NOT IN can exclude an otherwise unmatched value when the subquery contains NULL; a correctly correlated NOT EXISTS avoids that membership trap."
+        },
+        {
+          "title": "ANY vs ALL",
+          "label": "Definition",
+          "definition": "ANY and ALL compare a value with a set of values by requiring at least one comparison or every comparison to succeed. NULLs and empty sets matter: ALL over an empty set is true, while ANY over an empty set is false, subject to the full expression's SQL semantics.",
+          "example": "salary > ALL (a set of department salaries) asks whether the salary exceeds every value; one unknown comparison can affect the result."
+        },
+        {
+          "title": "UNION vs UNION ALL",
+          "label": "Definition",
+          "definition": "UNION combines compatible query results and removes duplicate result rows, whereas UNION ALL appends them without deduplication. Both require matching column counts and compatible types; choose based on whether repetitions are meaningful, not merely because one spelling tends to cost less.",
+          "points": [
+            {
+              "text": "Inputs need equal column counts and compatible types."
+            }
+          ],
+          "example": "Combining monthly event tables usually needs UNION ALL so identical-looking events from different sources are not silently removed."
+        },
+        {
+          "title": "INTERSECT vs EXCEPT",
+          "label": "Definition",
+          "definition": "INTERSECT returns result rows present in both inputs, while EXCEPT returns rows from the first input that are absent from the second. These set operations compare complete projected rows; support and duplicate-preserving variants vary by database and version.",
+          "points": [
+            {
+              "text": "MySQL supports these from 8.0.31; older versions use EXISTS/NOT EXISTS."
+            },
+            {
+              "text": "Oracle traditionally uses MINUS for difference."
+            }
+          ],
+          "example": "Selecting customer IDs from buyers EXCEPT refunded customers expresses left-side IDs that have no equal ID in the second result."
+        },
+        {
+          "title": "JOIN vs UNION",
+          "label": "Definition",
+          "definition": "JOIN combines related input rows and makes their columns available together, while UNION stacks compatible result rows into one result shape. A join can multiply rows through matching combinations; a union does not match business keys unless that logic is already present in its component queries.",
+          "example": "Join Customer to Orders to attach names; union two compatible customer lists to combine their rows."
+        },
+        {
+          "title": "How do you avoid overcounting after a join",
+          "label": "Explanation",
+          "definition": "Avoid join overcounting by keeping each measure at its natural grain before combining it with lower-grain data. Identify whether an amount belongs to an order or a line, and aggregate child rows separately when needed so one parent value is not added repeatedly.",
+          "points": [
+            {
+              "text": "Joining Orders to OrderItems repeats the order amount for every item, so summing Orders.amount afterward overcounts orders with multiple lines."
+            },
+            {
+              "text": "Aggregate the items per order first, or aggregate the order table before introducing the many-side rows."
+            }
+          ],
+          "example": "SUM(Orders.amount) after joining order items counts a three-line order total three times; aggregate orders before that join or use line revenue instead."
+        },
+        {
+          "title": "How do you keep parents with no matching children",
+          "label": "Explanation",
+          "definition": "To include parents with no qualifying children, start from the parent table and use a LEFT JOIN with the child qualification in the matching condition. Aggregate a non-NULL child identifier rather than COUNT(*), because each unmatched parent still contributes one NULL-extended result row.",
+          "points": [
+            {
+              "text": "Count the child's non-NULL primary key, not COUNT(*), because the unmatched parent still contributes a NULL-extended row."
+            },
+            {
+              "text": "Put optional child restrictions in ON if parents without qualifying children must remain."
+            }
+          ],
+          "example": "COUNT(o.id) gives zero orders for a customer without a matching order; COUNT(*) would count the retained customer row as one."
+        },
+        {
+          "title": "Why can NOT IN fail when the subquery returns NULL",
+          "label": "Explanation",
+          "definition": "NOT IN is evaluated through comparisons with every candidate member, and a NULL member can leave a nonmatching membership result UNKNOWN. Negating UNKNOWN still yields UNKNOWN, which WHERE removes; remove NULLs deliberately or express absence using a correctly correlated NOT EXISTS.",
+          "points": [
+            {
+              "text": "NOT UNKNOWN is still UNKNOWN, and WHERE removes it."
+            },
+            {
+              "text": "A correlated NOT EXISTS expresses the absence of a matching row without this NULL-membership trap."
+            }
+          ],
+          "example": "5 NOT IN (1, NULL) is not TRUE, even though 5 is visibly different from the known value 1."
+        },
+        {
+          "title": "How do WHERE and HAVING work together",
+          "label": "Explanation",
+          "definition": "WHERE and HAVING work together by applying record-level rules before aggregation and summary-level rules afterward. A report can first keep paid orders and then retain customers whose total paid amount crosses a threshold; moving either rule changes what is included or when it is evaluated.",
+          "points": [
+            {
+              "text": "GROUP BY customer_id forms one group per customer, then HAVING SUM(amount) > 1000 retains only customers whose paid total exceeds 1000."
+            },
+            {
+              "text": "Filtering earlier can reduce work, but moving an aggregate condition into WHERE changes or invalidates the query."
+            }
+          ],
+          "example": "WHERE status = 'Paid' followed by GROUP BY customer_id HAVING SUM(amount) > 1000 returns qualifying paid-order totals."
+        }
+      ]
     },
     {
       "id": 9,
