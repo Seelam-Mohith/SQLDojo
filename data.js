@@ -2548,8 +2548,129 @@ const DATA={
     {
       "id": 10,
       "title": "SQL coding practice: reference schema",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "Preview order lines and their grain",
+          "explanation": "Each returned row is an order-item line. Line revenue is quantity multiplied by unit price; order_total may repeat when an order contains multiple lines.",
+          "sql": "SELECT o.id AS order_id, c.name AS customer, p.name AS product,\n  oi.qty * oi.unit_price AS line_revenue, o.amount AS order_total\nFROM Orders AS o\nJOIN Customer AS c ON c.id = o.customer_id\nJOIN OrderItems AS oi ON oi.order_id = o.id\nJOIN Product AS p ON p.id = oi.product_id\nORDER BY o.id, p.id;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "Assumed tables",
+          "label": "Definition",
+          "definition": "The sample schema defines the tables and columns available to the browser's SQLite exercises, including employees, departments, customers, orders and order lines. Knowing both the column names and each table's row meaning is essential before writing joins or aggregates; MySQL theory does not change the browser's actual engine.",
+          "points": [
+            {
+              "term": "Employee",
+              "text": "Employee(id, name, email, dept_id, salary, manager_id, hire_date): one employee per row."
+            },
+            {
+              "term": "Department",
+              "text": "Department(id, name): one department per row."
+            },
+            {
+              "term": "Customer",
+              "text": "Customer(id, name): one customer per row."
+            },
+            {
+              "term": "Orders",
+              "text": "Orders(id, customer_id, order_date, amount, status): one order; amount is its total."
+            },
+            {
+              "term": "Product",
+              "text": "Product(id, name, category_id): one product per row."
+            },
+            {
+              "term": "OrderItems",
+              "text": "OrderItems(order_id, product_id, qty, unit_price): order lines; qty * unit_price gives line revenue."
+            },
+            {
+              "term": "Login",
+              "text": "Login(user_id, login_date): login events; several events can occur on the same day."
+            },
+            {
+              "term": "Numbers",
+              "text": "Numbers(n): numeric values for sequence and gap exercises."
+            },
+            {
+              "term": "Booking",
+              "text": "Booking(id, start_date, end_date): intervals for overlap exercises."
+            },
+            {
+              "term": "Transactions",
+              "text": "Transactions(id, customer_id, txn_date, amount, status): financial transaction records."
+            }
+          ],
+          "note": "Inspect the actual seed data before assuming uniqueness, NULL behavior or a relationship. SQLite date values and type rules differ from MySQL."
+        },
+        {
+          "title": "Which SQL dialect does the browser actually execute",
+          "label": "Explanation",
+          "definition": "The browser executes SQL using SQLite compiled to WebAssembly through SQL.js, with sample data held in memory. This enables local practice without a database server, but syntax, types and administrative capabilities follow SQLite rather than MySQL, even when the underlying relational concept is shared.",
+          "points": [
+            {
+              "text": "The general study notes also discuss MySQL, so function syntax and administrative features can differ."
+            },
+            {
+              "text": "Practice reference solutions are already adapted to SQLite."
+            },
+            {
+              "text": "All examples labeled SQLite here use the loaded sample schema."
+            }
+          ],
+          "example": "A MySQL date function may need a SQLite date() or strftime() expression before it can run in Playground."
+        },
+        {
+          "title": "How are the main sample tables connected",
+          "label": "Explanation",
+          "definition": "The main tables connect through identifying values: employee department and manager references, customer references on orders, and order/product references on order items. Understanding these paths helps select correct join conditions and predicts whether one input row can match several rows on the other side.",
+          "points": [
+            {
+              "text": "Orders.customer_id joins Customer.id."
+            },
+            {
+              "text": "OrderItems connects Orders to Product through order_id and product_id."
+            },
+            {
+              "text": "Join on identifiers, rather than names that may be duplicated or edited."
+            }
+          ],
+          "example": "Orders joins OrderItems through Orders.id = OrderItems.order_id, giving one result row per matched line rather than per order."
+        },
+        {
+          "title": "What does one row mean in each table",
+          "label": "Definition",
+          "definition": "A table's grain is the meaning of one row, such as one order, one order line or one login event. Grain determines which rows to count and which measures can be summed without duplication; similarly named date or amount columns do not guarantee the same reporting meaning.",
+          "points": [
+            {
+              "text": "Login represents an event, so multiple rows on the same day do not necessarily mean multiple active days."
+            },
+            {
+              "text": "Decide whether the result needs events, distinct dates, orders or customers before counting."
+            }
+          ],
+          "example": "Counting Login rows measures events; counting distinct login dates measures active days, which can be fewer."
+        },
+        {
+          "title": "How should you experiment safely in the browser",
+          "label": "Explanation",
+          "definition": "Experiment by inspecting the seeded tables, testing one query at a time and using Reset database when an in-memory change should be discarded. Playground mutations are separate from saved learning progress, while Check answer evaluates against fresh sample data rather than trusting the current edited database.",
+          "points": [
+            {
+              "text": "Playground changes affect its current in-memory database; Reset database restores the seed data."
+            },
+            {
+              "text": "Check answer evaluates against fresh data."
+            },
+            {
+              "text": "Learning progress is stored separately in this browser's local storage, not in a server account."
+            }
+          ],
+          "example": "Updating a salary in Playground changes that in-memory session, but resetting restores the seed and does not unmark completed study chapters."
+        }
+      ]
     },
     {
       "id": 19,
