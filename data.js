@@ -1601,8 +1601,362 @@ const DATA={
     {
       "id": 7,
       "title": "SQL fundamentals and functions",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "Classify rows using CASE",
+          "explanation": "NULL is handled explicitly before numeric comparisons. CASE chooses the first true branch, and the final ORDER BY gives reproducible output.",
+          "sql": "SELECT id, name,\n  CASE\n    WHEN salary IS NULL THEN 'Unknown'\n    WHEN salary >= 70000 THEN 'High'\n    ELSE 'Standard'\n  END AS salary_band\nFROM Employee\nORDER BY id;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "SQL vs MySQL",
+          "label": "Definition",
+          "definition": "SQL is a language used to define, query and manipulate relational data, while MySQL is one database management system that implements it. Different systems share many SQL concepts but differ in functions, types and supported features, so knowing SQL does not mean every statement is portable unchanged.",
+          "points": [
+            {
+              "text": "MySQL is a database system implementing SQL with its own extensions."
+            }
+          ],
+          "example": "SELECT works in both MySQL and SQLite, but their date arithmetic and stored-program syntax differ."
+        },
+        {
+          "title": "DDL, DML, DQL, DCL, TCL",
+          "label": "Definition",
+          "definition": "SQL command categories describe the purpose of a statement: defining structures, changing rows, retrieving results, controlling privileges or managing transactions. These labels help organize learning, but they are classifications rather than separate execution engines, and some sources classify SELECT as part of DML.",
+          "points": [
+            {
+              "term": "DDL — Data Definition Language",
+              "text": "Defines or changes structures: CREATE, ALTER, DROP and, in supporting databases, TRUNCATE."
+            },
+            {
+              "term": "DML — Data Manipulation Language",
+              "text": "Changes stored rows: INSERT, UPDATE and DELETE."
+            },
+            {
+              "term": "DQL — Data Query Language",
+              "text": "Retrieves rows using SELECT; some classifications include SELECT within DML."
+            },
+            {
+              "term": "DCL — Data Control Language",
+              "text": "Manages access through GRANT and REVOKE in supporting databases."
+            },
+            {
+              "term": "TCL — Transaction Control Language",
+              "text": "Controls transaction boundaries using COMMIT, ROLLBACK and SAVEPOINT."
+            }
+          ]
+        },
+        {
+          "title": "DELETE vs TRUNCATE vs DROP",
+          "label": "Definition",
+          "definition": "DELETE removes rows from an existing table, TRUNCATE removes all rows through a database-specific operation, and DROP removes the table object itself. Their filtering, logging and transaction behavior differ, so selecting a command requires understanding both its target and the particular engine's guarantees.",
+          "points": [
+            {
+              "term": "DELETE",
+              "text": "Removes rows, optionally restricted by WHERE, while keeping the table definition."
+            },
+            {
+              "term": "TRUNCATE",
+              "text": "Removes all rows while retaining the table. In MySQL it implicitly commits and resets AUTO_INCREMENT; SQLite has no TRUNCATE statement."
+            },
+            {
+              "term": "DROP",
+              "text": "Removes the table object, including its stored data and definition."
+            }
+          ],
+          "note": "Always name the database when discussing rollback behavior for schema operations."
+        },
+        {
+          "title": "CHAR vs VARCHAR",
+          "label": "Definition",
+          "definition": "CHAR and VARCHAR represent fixed-length and variable-length character data in MySQL, with different storage and trailing-space behavior. Choose according to the meaning and permitted length of a value, and check collation and comparison rules rather than assuming one type is always faster.",
+          "points": [
+            {
+              "text": "Use CHAR for fixed-size codes and VARCHAR for names."
+            }
+          ],
+          "example": "CHAR can suit a fixed-format country code; VARCHAR usually suits names whose lengths vary."
+        },
+        {
+          "title": "DECIMAL vs FLOAT",
+          "label": "Definition",
+          "definition": "DECIMAL stores decimal values with a declared precision and scale, while FLOAT stores an approximate binary floating-point value. Exact decimal arithmetic is often needed for money, whereas approximation can suit scientific measurements; storage and arithmetic rules still depend on the database engine.",
+          "points": [
+            {
+              "text": "FLOAT is approximate binary floating point."
+            }
+          ],
+          "example": "In MySQL, DECIMAL(12,2) represents amounts to two decimal places; declaring DECIMAL in SQLite does not provide MySQL's fixed-point guarantees."
+        },
+        {
+          "title": "DATE vs DATETIME vs TIMESTAMP",
+          "label": "Definition",
+          "definition": "DATE represents a calendar date without a time, while MySQL DATETIME stores date-time fields and TIMESTAMP applies conversion between the session time zone and UTC. Choosing a type requires deciding whether a value is a local calendar fact or an instant in time, not simply whether it includes hours.",
+          "example": "A birthday is a date; an event recorded across regions needs an explicit time-zone policy."
+        },
+        {
+          "title": "AUTO_INCREMENT and aliases",
+          "label": "Definition",
+          "definition": "AUTO_INCREMENT is a MySQL mechanism that supplies generated numeric identifiers when rows are inserted; an alias is a query-local name for a result expression or table. They solve unrelated problems: one creates stored identity values, while the other improves statement readability.",
+          "points": [
+            {
+              "text": "AS gives a temporary column or table name in a query."
+            }
+          ],
+          "example": "salary * 12 AS annual_salary names a result column without adding an annual_salary column to Employee."
+        },
+        {
+          "title": "WHERE, DISTINCT, ORDER BY, LIMIT and OFFSET",
+          "label": "Definition",
+          "definition": "These SELECT clauses control different stages of the result: WHERE filters rows, DISTINCT removes repeated result combinations, ORDER BY defines presentation, and LIMIT with OFFSET selects a slice. Treating them as interchangeable changes the question being answered and can produce unstable pagination.",
+          "points": [
+            {
+              "term": "WHERE",
+              "text": "Retains rows whose condition evaluates to TRUE."
+            },
+            {
+              "term": "DISTINCT",
+              "text": "Removes duplicate result rows across the selected expressions."
+            },
+            {
+              "term": "ORDER BY",
+              "text": "Sorts the final result; add a unique tie-breaker when a deterministic order is required."
+            },
+            {
+              "term": "LIMIT",
+              "text": "Restricts the number of rows returned."
+            },
+            {
+              "term": "OFFSET",
+              "text": "Skips an initial number of result rows; large offsets can become expensive."
+            }
+          ]
+        },
+        {
+          "title": "Operators",
+          "label": "Definition",
+          "definition": "Operators build expressions and predicates from values: comparisons test relationships, logical operators combine conditions, and membership or pattern operators express common tests. SQL also has UNKNOWN for NULL-related comparisons, so ordinary two-valued intuition does not cover every condition.",
+          "points": [
+            {
+              "term": "AND / OR / NOT",
+              "text": "Combine or negate conditions. Use parentheses when mixing them to make the intended precedence clear."
+            },
+            {
+              "term": "IN",
+              "text": "Tests whether a value matches a member of a set; NULLs require careful handling, especially with NOT IN."
+            },
+            {
+              "term": "BETWEEN",
+              "text": "Tests an inclusive range: both endpoints are included."
+            },
+            {
+              "term": "LIKE",
+              "text": "Matches a pattern; % represents a sequence of characters and _ represents one character. Case behavior depends on the database and collation."
+            }
+          ]
+        },
+        {
+          "title": "NULL and three-valued logic",
+          "label": "Definition",
+          "definition": "NULL is a marker for missing, unknown or inapplicable information, rather than a normal value equal to an empty string or zero. Most ordinary comparisons involving NULL produce UNKNOWN; WHERE keeps only TRUE, making explicit IS NULL tests and careful boolean logic essential.",
+          "points": [
+            {
+              "text": "Comparisons with NULL usually yield UNKNOWN; WHERE retains only TRUE."
+            },
+            {
+              "text": "Use IS NULL, not = NULL."
+            }
+          ],
+          "example": "salary = NULL does not find missing salaries; salary IS NULL does."
+        },
+        {
+          "title": "String functions",
+          "label": "Definition",
+          "definition": "String functions inspect or transform text, such as changing case, extracting characters or joining values, without necessarily changing the stored row. Function names, indexing, character encoding, collation and NULL behavior vary across engines, so use the dialect-specific behavior when constructing a query.",
+          "points": [
+            {
+              "term": "CONCAT",
+              "text": "Joins strings together; SQLite examples can use the || operator."
+            },
+            {
+              "term": "LENGTH / CHAR_LENGTH",
+              "text": "LENGTH counts bytes in MySQL; CHAR_LENGTH counts characters. SQLite length() counts characters for text."
+            },
+            {
+              "term": "UPPER / LOWER",
+              "text": "Convert letter case according to the engine's character handling."
+            },
+            {
+              "term": "SUBSTRING",
+              "text": "Extracts part of a string."
+            },
+            {
+              "term": "TRIM",
+              "text": "Removes surrounding spaces by default."
+            },
+            {
+              "term": "REPLACE",
+              "text": "Substitutes occurrences of a specified substring."
+            }
+          ]
+        },
+        {
+          "title": "Numeric functions",
+          "label": "Definition",
+          "definition": "Numeric functions transform numbers or compute values such as magnitude, rounding and remainder. Their results depend on the function's mathematical rule and the underlying numeric type, so rounding an approximate floating-point value is not identical to choosing an exact decimal representation.",
+          "points": [
+            {
+              "term": "ROUND",
+              "text": "Rounds to a specified precision; floating-point representation can affect results."
+            },
+            {
+              "term": "ABS",
+              "text": "Returns the absolute value, removing the sign."
+            },
+            {
+              "term": "CEIL / FLOOR",
+              "text": "Round toward positive infinity and negative infinity respectively: CEIL(-1.2) = -1 and FLOOR(-1.2) = -2."
+            },
+            {
+              "term": "MOD",
+              "text": "Returns the remainder from division. Exact syntax and negative-number behavior vary across engines."
+            }
+          ]
+        },
+        {
+          "title": "Date functions",
+          "label": "Definition",
+          "definition": "Date functions obtain the current date-time, extract calendar components and calculate differences or shifted dates. Their syntax and interpretation depend on the engine, stored representation and time-zone policy; date arithmetic should also make interval boundaries explicit instead of relying on formatting alone.",
+          "points": [
+            {
+              "term": "NOW / CURRENT_DATE",
+              "text": "Return the current date-time and current date respectively."
+            },
+            {
+              "term": "YEAR / MONTH / DAY / EXTRACT",
+              "text": "Retrieve components such as the year or month."
+            },
+            {
+              "term": "DATEDIFF",
+              "text": "Returns the difference in days between two date values in MySQL."
+            },
+            {
+              "term": "DATE_ADD / DATE_SUB",
+              "text": "Shift a date by a specified interval."
+            },
+            {
+              "term": "SQLite equivalents",
+              "text": "Use strftime('%Y', hire_date) for a year and date('now', '-7 days') for a date shift in the playground."
+            }
+          ]
+        },
+        {
+          "title": "NULL functions",
+          "label": "Definition",
+          "definition": "NULL-handling functions make missing-value behavior explicit within an expression. COALESCE selects a fallback, IFNULL is a two-argument alternative in supporting engines, and NULLIF can convert a sentinel value into NULL; choose a replacement only when it preserves the meaning of the data.",
+          "points": [
+            {
+              "term": "COALESCE(a, b, ...)",
+              "text": "Returns the first non-NULL argument, or NULL if all arguments are NULL."
+            },
+            {
+              "term": "IFNULL(a, b)",
+              "text": "Returns b when a is NULL; otherwise returns a. Available in MySQL and SQLite."
+            },
+            {
+              "term": "NULLIF(a, b)",
+              "text": "Returns NULL when a equals b; otherwise returns a. NULLIF(denominator, 0) can prevent division by zero by producing a NULL denominator."
+            }
+          ]
+        },
+        {
+          "title": "CAST vs CONVERT",
+          "label": "Definition",
+          "definition": "CAST explicitly converts an expression to a requested type, while MySQL CONVERT supports type conversion and character-set conversion through its own syntax. Conversion can affect precision, comparisons and index use, and permissive conversions may hide invalid input rather than validating it.",
+          "points": [
+            {
+              "text": "Syntax differs across engines."
+            }
+          ],
+          "example": "CAST('123' AS INTEGER) is meaningful in SQLite, but converting an identifier to a number can destroy significant leading zeros."
+        },
+        {
+          "title": "CASE WHEN",
+          "label": "Definition",
+          "definition": "CASE is a conditional SQL expression that returns a value from the first matching branch. It can classify rows, control sorting or build conditional aggregates; without a matching branch and without ELSE it returns NULL, so branch order and fallback behavior should be intentional.",
+          "points": [
+            {
+              "text": "MySQL IF is a simpler two-branch function."
+            }
+          ],
+          "example": "Put salary >= 90000 before salary >= 70000 if the first branch represents the highest salary band."
+        },
+        {
+          "title": "Basic query example",
+          "label": "Definition",
+          "definition": "This query combines row filtering, duplicate elimination, alphabetical ordering and a result limit to answer a specific retrieval question. Each clause has a different role: the salary and name predicates restrict candidates, while DISTINCT and ORDER BY operate on the selected name results.",
+          "sql": "SELECT DISTINCT name FROM Employee\nWHERE salary BETWEEN 30000 AND 60000 AND name LIKE 'A%'\nORDER BY name LIMIT 10;\n",
+          "example": "Two qualifying employees with the same name produce one name because the query selects DISTINCT name rather than employee identifiers."
+        },
+        {
+          "title": "How do NULL and boolean conditions interact",
+          "label": "Explanation",
+          "definition": "SQL conditions involving missing values must account for UNKNOWN as well as TRUE and FALSE. A NULL salary cannot satisfy an ordinary greater-than comparison, and negating an unknown result does not make it true; use explicit missing-value logic to include such rows deliberately.",
+          "points": [
+            {
+              "text": "WHERE discards both FALSE and UNKNOWN, so use salary IS NULL to find missing values."
+            },
+            {
+              "text": "COALESCE(salary, 0) is useful only when treating missing salary as zero matches the business meaning."
+            }
+          ],
+          "example": "NOT (salary > 50000) still excludes NULL salaries; add OR salary IS NULL if the report should include them."
+        },
+        {
+          "title": "Why should LIMIT include an ordering rule",
+          "label": "Explanation",
+          "definition": "LIMIT chooses a number of rows from the query's output, but it does not define which qualifying rows should come first. ORDER BY must specify the business ordering, and a unique tie-breaker is needed when equal sort values would otherwise make the chosen page ambiguous.",
+          "points": [
+            {
+              "text": "ORDER BY salary DESC alone still leaves ties unordered; add id as a unique tie-breaker for reproducible pages."
+            },
+            {
+              "text": "Choose explicitly how NULLs and tied values should behave."
+            }
+          ],
+          "example": "ORDER BY salary DESC, id ASC LIMIT 5 picks a repeatable set of five employees even when salaries tie."
+        },
+        {
+          "title": "How does CASE handle multiple matching conditions",
+          "label": "Explanation",
+          "definition": "When several CASE conditions could be true, SQL uses the first true WHEN branch and does not choose the most specific branch automatically. Put the branches in the intended priority order and provide an ELSE result when unmatched rows should have a meaningful label.",
+          "points": [
+            {
+              "text": "Put narrower conditions before broader ones when they overlap."
+            },
+            {
+              "text": "Include ELSE when unmatched rows should receive a specific label; without it, unmatched rows return NULL."
+            }
+          ],
+          "example": "If salary >= 50000 comes before salary >= 90000, a salary of 100000 receives the earlier branch's label."
+        },
+        {
+          "title": "Which function syntax differs in SQLite",
+          "label": "Explanation",
+          "definition": "The playground runs SQLite, whose function names, operators and type behavior differ from the MySQL theory used elsewhere in the notes. Translate expressions according to their intended behavior rather than only renaming functions, especially for concatenation, dates, integer division and exact numeric arithmetic.",
+          "points": [
+            {
+              "text": "SQLite has no TRUNCATE statement and uses different type rules from MySQL."
+            },
+            {
+              "text": "The examples labeled SQLite below can run in the playground; MySQL-specific theory needs a MySQL server."
+            }
+          ],
+          "example": "In SQLite, use name"
+        }
+      ]
     },
     {
       "id": 8,
