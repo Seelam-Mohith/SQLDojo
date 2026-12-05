@@ -2675,8 +2675,198 @@ const DATA={
     {
       "id": 19,
       "title": "Final revision: common interview traps",
-      "topics": [],
-      "examples": []
+      "examples": [
+        {
+          "title": "Compare counting rules",
+          "explanation": "COUNT(*) includes every employee, COUNT(salary) counts known salaries, and COUNT(DISTINCT salary) counts distinct known values. Repeated salaries and NULLs explain the differences.",
+          "sql": "SELECT COUNT(*) AS employee_rows,\n  COUNT(salary) AS known_salaries,\n  COUNT(DISTINCT salary) AS distinct_salaries\nFROM Employee;",
+          "dialect": "SQLite · Playground"
+        }
+      ],
+      "topics": [
+        {
+          "title": "Can a primary key contain NULL",
+          "label": "Explanation",
+          "definition": "In relational design a primary key identifies every row with a unique non-NULL value or combination of values. Be precise about implementation exceptions: SQLite historically allows NULLs in some ordinary rowid-table primary-key declarations, while INTEGER PRIMARY KEY, WITHOUT ROWID and STRICT tables have stronger behavior.",
+          "points": [
+            {
+              "text": "A UNIQUE constraint may permit NULL depending on the database."
+            }
+          ],
+          "example": "Do not assume a SQLite TEXT PRIMARY KEY declaration alone is identical to a MySQL primary key; use explicit NOT NULL where appropriate."
+        },
+        {
+          "title": "Does GROUP BY sort output",
+          "label": "Explanation",
+          "definition": "GROUP BY defines which rows contribute to each aggregate result, not the order in which those results are displayed. Any apparently sorted grouping output can change with the chosen plan, so a report requiring a particular sequence must state that sequence with ORDER BY.",
+          "points": [
+            {
+              "text": "Use ORDER BY explicitly."
+            }
+          ],
+          "example": "GROUP BY dept_id ORDER BY employee_count DESC sorts grouped counts by their value rather than assuming department order."
+        },
+        {
+          "title": "Does COUNT(*) ignore NULL",
+          "label": "Explanation",
+          "definition": "COUNT(*) counts input rows regardless of whether individual columns contain NULL, while COUNT(expression) counts only rows where that expression is not NULL. The distinction becomes especially important after an outer join, which can retain a parent as a NULL-extended row even without a child.",
+          "points": [
+            {
+              "text": "It counts rows; COUNT(column) ignores NULL values."
+            }
+          ],
+          "example": "For salaries 100, NULL and 200, COUNT(*) is 3 and COUNT(salary) is 2."
+        },
+        {
+          "title": "Can WHERE contain aggregate functions",
+          "label": "Explanation",
+          "definition": "An aggregate cannot normally be evaluated in WHERE at the same query level because WHERE selects input rows before that level forms groups. Use HAVING for a group condition or compute the aggregate in a subquery and compare its result in the outer query.",
+          "points": [
+            {
+              "text": "Use HAVING or a subquery."
+            }
+          ],
+          "example": "Filter departments with HAVING AVG(salary) > 60000, not WHERE AVG(salary) > 60000 in the same grouped SELECT."
+        },
+        {
+          "title": "Can a window function appear in WHERE",
+          "label": "Explanation",
+          "definition": "A window function is computed after WHERE at the same query level in MySQL and SQLite, so WHERE cannot directly filter its newly calculated value. Put the window expression in a CTE or derived table, then apply the rank condition in the outer SELECT.",
+          "points": [
+            {
+              "text": "Compute it in a CTE or derived table and filter outside."
+            }
+          ],
+          "example": "Compute ROW_NUMBER() AS rn in a CTE and use SELECT ... FROM ranked WHERE rn <= 2."
+        },
+        {
+          "title": "Does LIMIT guarantee a consistent result",
+          "label": "Explanation",
+          "definition": "LIMIT alone restricts how many rows are returned without guaranteeing which tied or unordered rows are selected. A deterministic result requires an explicit ordering that distinguishes all competing rows, and repeated pagination can still be affected by concurrent data changes unless the consistency strategy also addresses them.",
+          "example": "ORDER BY salary DESC, id ASC LIMIT 10 breaks salary ties using a unique ID."
+        },
+        {
+          "title": "Can indexes slow down a database",
+          "label": "Explanation",
+          "definition": "Indexes can slow writes because each affected index must stay consistent with inserted, deleted or updated rows. They also consume storage and cache space, so evaluate their benefit across the actual workload rather than assuming that more indexes always improve database performance.",
+          "points": [
+            {
+              "text": "Inserts, updates and deletes must maintain indexes, and indexes consume storage."
+            }
+          ],
+          "example": "A rarely used index on a frequently changed column can add update cost without saving enough query work."
+        },
+        {
+          "title": "Can TRUNCATE be rolled back",
+          "label": "Explanation",
+          "definition": "Whether TRUNCATE can be rolled back depends on the database rather than on its name alone. MySQL treats it as a DDL operation that causes an implicit commit, PostgreSQL supports transactional TRUNCATE, and SQLite does not implement the statement, so advice must specify the engine.",
+          "points": [
+            {
+              "text": "Always specify the engine."
+            }
+          ],
+          "example": "Do not test MySQL rollback assumptions by substituting SQLite DELETE and treating the result as evidence about TRUNCATE."
+        },
+        {
+          "title": "Is a foreign key automatically indexed",
+          "label": "Explanation",
+          "definition": "Automatic indexing of foreign keys is implementation-specific, so defining a relationship does not provide the same indexing behavior everywhere. InnoDB requires a suitable referencing index and creates one if needed, while other systems may leave referencing-column indexing to the schema designer.",
+          "points": [
+            {
+              "text": "Other engines may not."
+            }
+          ],
+          "example": "PostgreSQL does not automatically create an index on referencing columns merely because a foreign key is declared."
+        },
+        {
+          "title": "Does a view store data",
+          "label": "Explanation",
+          "definition": "An ordinary view stores the definition of a query rather than a separate persistent copy of its result rows. Querying it derives results from its underlying objects under the applicable transaction rules; a materialized view is a different object that stores results and needs maintenance or refresh.",
+          "points": [
+            {
+              "text": "A materialized view stores results."
+            }
+          ],
+          "example": "A view of current employees reflects underlying qualifying rows, while a refreshed monthly summary can remain unchanged until its next refresh."
+        },
+        {
+          "title": "Is NULL equal to NULL",
+          "label": "Explanation",
+          "definition": "Ordinary equality involving NULL yields UNKNOWN, so NULL = NULL is not a true equality test for missing values. Use IS NULL to test missingness or an engine-supported null-safe comparison when two nullable expressions should count as equal when both are missing.",
+          "points": [
+            {
+              "text": "MySQL's null-safe equality operator <=> can compare NULLs."
+            }
+          ],
+          "example": "MySQL provides <=> for null-safe equality; SQLite supports IS for a corresponding comparison use case."
+        },
+        {
+          "title": "How do you explain a SQL solution in an interview",
+          "label": "Explanation",
+          "definition": "Explain a SQL solution by identifying what each output row means and then showing how the query preserves that meaning. Clarify edge cases before choosing joins, grouping or ranking, and discuss performance only after the result logic is correct and the assumptions are explicit.",
+          "steps": [
+            "State the output grain: one row per employee, order, customer or group.",
+            "Clarify ties, NULLs, zero-activity rows and date boundaries.",
+            "Choose the source tables, join conditions and row filters.",
+            "Aggregate, rank or compare rows as required.",
+            "Apply a deterministic final order and any row limit.",
+            "Check edge cases, then propose indexes and verify the execution plan."
+          ]
+        },
+        {
+          "title": "How do you test a query beyond the happy path",
+          "label": "Explanation",
+          "definition": "Testing beyond the happy path means considering inputs that challenge a query's assumptions rather than checking only the provided sample result. Empty inputs, duplicates, ties, NULLs, absent relationships and boundary dates reveal common errors in grouping, ranking, joins and time filters.",
+          "points": [
+            {
+              "text": "For top-N questions, distinguish N rows from N distinct values."
+            },
+            {
+              "text": "For date questions, check boundaries and multiple events on the same day."
+            },
+            {
+              "text": "Passing the sample output is useful evidence, but does not prove correctness for all datasets."
+            }
+          ],
+          "example": "A top-two-salary query should be checked with several employees tied at the highest salary and with fewer than two distinct salaries."
+        },
+        {
+          "title": "Why can DISTINCT hide a join mistake",
+          "label": "Explanation",
+          "definition": "DISTINCT removes equal projected result rows, so it can hide row multiplication caused by an incorrect or unintended join. It does not recover the intended relationships or fix aggregates already computed from repeated amounts; establish the correct grain before deciding whether deduplication belongs in the requirement.",
+          "points": [
+            {
+              "text": "It can conceal an unintended many-to-many match and cannot repair an inflated SUM."
+            },
+            {
+              "text": "Verify the join keys and output grain before deciding whether deduplication is part of the actual requirement."
+            }
+          ],
+          "example": "Removing duplicate customer names does not prove that customers were joined to the correct orders."
+        },
+        {
+          "title": "What should you clarify before solving a reporting question",
+          "label": "Definition",
+          "definition": "Clarify a reporting requirement by defining inclusion, counting and ordering rules before writing SQL. Decide whether zero-activity entities appear, which time boundaries and time zones apply, how NULLs behave and whether ties expand top-N results, because each choice changes the correct query shape.",
+          "points": [
+            {
+              "text": "These decisions determine the join type, aggregate expression, ranking function and date boundaries."
+            }
+          ],
+          "example": "'Top two customers' might mean exactly two rows or every customer at either of the top two revenue levels."
+        },
+        {
+          "title": "How do you explain performance without guessing",
+          "label": "Explanation",
+          "definition": "Discuss performance as a hypothesis supported by the query plan and realistic measurements, not as a universal claim about a syntax pattern. Identify expensive access paths, propose indexes matching the filters and joins, and compare the changed plan under representative data and workload conditions.",
+          "points": [
+            {
+              "text": "Avoid promising that a join, subquery or CTE is always fastest; optimizers can transform logically different SQL into similar plans."
+            }
+          ],
+          "example": "A CTE is not automatically faster than a subquery; the optimizer may generate the same plan for both."
+        }
+      ]
     }
   ],
   "questions": [
