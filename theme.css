@@ -10,6 +10,11 @@
 }
 body { background: var(--background); color: var(--text); }
 header { background: #0f192b; border-bottom: 1px solid var(--border); }
+.brand { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.brand-heading { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 10px; }
+.brand-heading strong { white-space: nowrap; }
+.brand-icon { display: block; width: 32px; height: 32px; flex-shrink: 0; }
+.brand > small { padding-left: 42px; }
 header small, .muted, .tag { color: var(--muted); }
 .panel { background: var(--surface); border-color: var(--border); }
 button, input, select { background: var(--raised); color: var(--text); border-color: var(--border); }

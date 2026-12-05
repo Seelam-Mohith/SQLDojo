@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>SQLDojo</title>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="#0b1120" stroke="#30415c" stroke-width="2"/>
+  <path d="M15 15v20c0 4 7.6 7 17 7s17-3 17-7V15" fill="#1b2940" stroke="#91b9ff" stroke-width="3"/>
+  <path d="M15 25c0 4 7.6 7 17 7s17-3 17-7" fill="none" stroke="#91b9ff" stroke-width="3"/>
+  <ellipse cx="32" cy="15" rx="17" ry="7" fill="#285cc4" stroke="#91b9ff" stroke-width="3"/>
+  <g fill="none" stroke="#e5edf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 47h-7v5h7v5h-7"/>
+    <path d="M29 47h8v10h-8zM34 54l4 4"/>
+    <path d="M43 47v10h7"/>
+  </g>
+</svg>
