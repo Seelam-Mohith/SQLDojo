@@ -61,6 +61,37 @@ tbody tr:hover { background: #19273d; }
 .study-example h3 { color: var(--accent); }
 .study-example pre { margin: 12px 0; }
 .study-example .tag { display: inline-block; margin-bottom: 8px; }
+.study-sidebar { display: flex; flex-direction: column; min-width: 0; }
+.study-sidebar > .sidebar { flex: 0 0 auto; }
+.personal-notes { display: flex; flex: 1; flex-direction: column; gap: 10px; }
+.personal-notes h2 { margin: 0; font-size: 19px; }
+.personal-notes-chapter { color: var(--accent); font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+.note-label { font-size: 12px; color: var(--muted); }
+.chapter-note {
+  flex: 1;
+  min-height: 360px;
+  padding: 12px 14px;
+  font: 14px/1.8 system-ui, sans-serif;
+  resize: vertical;
+}
+.chapter-note::placeholder { color: var(--muted); opacity: 1; }
+.note-status, .note-storage { margin: 0; font-size: 12px; color: var(--muted); }
+.note-status { min-height: 1.6em; }
+.note-status.bad { color: #ff9f9f; }
+.note-auth-form { border-block: 1px solid var(--border); padding-block: 12px; }
+.note-auth-form label { display: block; font-size: 12px; color: var(--muted); }
+.note-auth-form input { margin: 4px 0 8px; min-width: 0; }
+.note-auth-form .actions { margin: 4px 0 0; }
+.note-auth-form button, .note-sync-actions button, #note-auth > button { font-size: 12px; padding: 6px 9px; }
+.note-account { font-size: 12px; overflow-wrap: anywhere; margin: 0 0 6px; color: var(--muted); }
+.note-sync-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.note-sync-actions p { flex-basis: 100%; }
+button:disabled { opacity: .6; cursor: wait; }
+.chapter-note:disabled { opacity: .65; }
+@media (max-width: 760px) {
+  .personal-notes { flex: none; }
+  .chapter-note { flex: none; min-height: 260px; height: 320px; }
+}
 @media (max-width: 760px) { .panel { padding: 16px; } }
 @media (max-width: 1000px) { .lesson-contents ol { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
