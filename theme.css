@@ -71,7 +71,10 @@ tbody tr:hover { background: #19273d; }
   flex: 1;
   min-height: 360px;
   padding: 12px 14px;
-  font: 14px/1.8 system-ui, sans-serif;
+  font: 14px/28px system-ui, sans-serif;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, #293951 27px, #293951 28px);
+  background-origin: content-box;
+  background-attachment: local;
   resize: vertical;
 }
 .chapter-note::placeholder { color: var(--muted); opacity: 1; }
