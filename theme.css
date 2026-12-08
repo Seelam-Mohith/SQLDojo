@@ -22,6 +22,9 @@ button:hover { background: #283e60; border-color: #7196cd; }
 button.primary, button.active { background: #285cc4; color: #fff; border-color: #608deb; }
 header button { background: var(--raised); }
 header button.active { background: #285cc4; }
+header nav a { display: inline-block; padding: 8px 13px; border-radius: 8px; background: var(--raised); color: var(--text); text-decoration: none; font: inherit; }
+header nav a:hover { background: #283e60; }
+header nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 input::placeholder { color: var(--muted); opacity: 1; }
 textarea { background: #090f1c; color: #dceaff; border: 1px solid var(--border); }
 pre { background: #090f1c; color: #dceaff; border: 1px solid var(--border); }
