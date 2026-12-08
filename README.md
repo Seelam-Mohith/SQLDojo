@@ -36,8 +36,32 @@ No package installation or local database server is needed. Keep these website f
 | `personal-notes.js` | Personal drafts, sign-in, and Supabase sync |
 | `theme.css` | Dark theme, responsive layout, and ruled notepad |
 | `favicon.svg` | Site icon and header mark |
+| `sql-engine.js` | Shared SQL.js loader and database creation |
+| `sql-sprint/index.html` | Standalone SQL Sprint page at `/sql-sprint/` |
+| `sprint-data.js` | 20 lessons, 80 problems and three database fixtures |
+| `sprint-core.js` | Read-only execution and result-based answer checking |
+| `sprint.js`, `sprint.css` | Sprint interface, editors and local progress |
 
 Internet access is needed to load SQL.js and the Supabase JavaScript library from jsDelivr. Cloud sign-in and syncing also need a connection.
+
+## SQL Sprint
+
+Open **SQL Sprint** in the navigation, or visit `http://localhost:8000/sql-sprint/` while the local server is running. The folder route also works under the existing GitHub Pages repository path. A request to `/sql-sprint` redirects to its trailing-slash folder route on standard static hosts.
+
+Sprint adds 20 ordered lessons and exactly four problems per lesson, separate from the original 82 practice questions. Each lesson includes definitions, syntax, a worked output, table schemas and data, mistakes and interview Q&A. Editors highlight SQL; hints and solutions start collapsed. All executable SQL uses SQLite, with MySQL differences explained alongside the relevant lessons. It follows the site's existing dark theme.
+
+**Run Query** executes on fresh sample data. **Check Answer** also tests two additional fixtures. Checks compare column names and positions (case-insensitive names), values, duplicate counts and row order when requested. Use the output aliases specified in each problem. Other row order is accepted. Empty results retain their column names. Checks test outputs rather than SQL text; passing three finite fixtures is not a proof for every possible dataset. Queries must be a single read-only SELECT or WITH statement and return at most 5,000 rows; the interface displays the first 100 rows.
+
+Correct answers automatically mark completion; the checkbox also allows manual completion or unmarking. Completed topics are derived from their four problems. Drafts, completion and the last topic save under the separate `sqlmastery-sprint-v1` localStorage key. They survive refreshes in the same browser and origin, and do not sync through the personal-notes account. Reset progress asks for confirmation and affects Sprint only.
+
+To reproduce Sprint verification, provide the JS and WASM files from the same SQL.js 1.13.0 runtime already used by the site:
+
+```sh
+node tests/sprint.test.cjs /path/to/sql-wasm.js /path/to/sql-wasm.wasm
+node tests/sprint-browser.test.cjs /path/to/sql-wasm.js /path/to/sql-wasm.wasm
+```
+
+The SQL tests execute all 80 reference answers and all lesson syntax on three fixtures, exercise answer-validation edge cases, and execute the existing practice answers and worked examples. The browser tests require locally installed Chrome (or set `BROWSER_PATH` to Chrome/Edge), use a temporary profile and local server, and serve the supplied runtime bytes instead of relying on live CDN access. They check navigation, rendering, execution, completion, drafts, reload, reset and overflow at desktop, tablet and phone widths. They do not verify the published deployment or live CDN availability.
 
 ## How personal notes work
 
